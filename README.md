@@ -29,6 +29,13 @@ system should work, contributors are free to implement the models in any languag
 - [Documentation](./docsdog-spec/README.md)
 - [Specification](./docsdog-spec/specification.md)
 
+## DocsDog CLI
+
+The DocsDog CLI scaffolds and generates project documentation templates
+following the DocsDog specification.
+
+- [Documentation](./docsdog-cli/README.md)
+
 ## Implementations
 
 | Language | Repo                                                         |

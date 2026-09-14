@@ -15,7 +15,7 @@
         "aarch64-darwin"
       ];
 
-      perSystem = { pkgs, system, ... }:
+      perSystem = { config, pkgs, system, ... }:
         let
           mkdocsWithMaterial = pkgs.python313.withPackages (ps: [
             ps.mkdocs-material
@@ -69,6 +69,28 @@
             '';
             dontInstall = true;
           };
+
+          packages.docsdog-cli = pkgs.rustPlatform.buildRustPackage {
+            pname = "docsdog-cli";
+            version = "0.1.0";
+            src = ./docsdog-cli;
+
+            cargoLock.lockFile = ./docsdog-cli/Cargo.lock;
+
+            meta = {
+              description = "DocsDog CLI — scaffolds and generates project documentation templates";
+              mainProgram = "docsdog";
+            };
+          };
+
+          packages.default = config.packages.docsdog-cli;
+
+          apps.docsdog-cli = {
+            type = "app";
+            program = "${config.packages.docsdog-cli}/bin/docsdog";
+          };
+
+          apps.default = config.apps.docsdog-cli;
         };
     };
 }

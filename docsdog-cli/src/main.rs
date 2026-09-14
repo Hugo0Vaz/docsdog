@@ -22,6 +22,9 @@ enum Commands {
         /// Template language (e.g. "en", "pt-br").
         #[arg(long, default_value = "en")]
         lang: String,
+        /// Base directory to scaffold documentation into.
+        #[arg(long, default_value = "docs")]
+        path: String,
     },
     /// Generate a new tracked document from a template.
     #[command(subcommand)]
@@ -41,6 +44,9 @@ enum MakeTarget {
         /// Template language (e.g. "en", "pt-br").
         #[arg(long, default_value = "en")]
         lang: String,
+        /// Base directory the document is generated into.
+        #[arg(long, default_value = "docs")]
+        path: String,
     },
     /// Generate a Requirement.
     Req {
@@ -53,6 +59,9 @@ enum MakeTarget {
         /// Template language (e.g. "en", "pt-br").
         #[arg(long, default_value = "en")]
         lang: String,
+        /// Base directory the document is generated into.
+        #[arg(long, default_value = "docs")]
+        path: String,
     },
     /// Generate a Use Case.
     Uc {
@@ -65,6 +74,9 @@ enum MakeTarget {
         /// Template language (e.g. "en", "pt-br").
         #[arg(long, default_value = "en")]
         lang: String,
+        /// Base directory the document is generated into.
+        #[arg(long, default_value = "docs")]
+        path: String,
     },
     /// Generate a User Story.
     Us {
@@ -77,6 +89,9 @@ enum MakeTarget {
         /// Template language (e.g. "en", "pt-br").
         #[arg(long, default_value = "en")]
         lang: String,
+        /// Base directory the document is generated into.
+        #[arg(long, default_value = "docs")]
+        path: String,
     },
 }
 
@@ -240,25 +255,25 @@ fn next_number(dir: &Path, prefix: &str) -> u32 {
 
 // ── Commands ──────────────────────────────────────────────────────
 
-fn cmd_init(bare: bool, lang: &str) {
-    let base = docs_dir();
+fn cmd_init(bare: bool, lang: &str, path: &str) {
+    let base = docs_dir(path);
     for (dir, file) in INIT_ENTRIES {
         let dir_path = base.join(dir);
         fs::create_dir_all(&dir_path).unwrap_or_else(|e| {
-            eprintln!("Error: could not create directory docs/{}: {e}", dir);
+            eprintln!("Error: could not create directory {}: {e}", dir_path.display());
             std::process::exit(1);
         });
         let template = get_init_template(dir, bare, lang);
         let dest = dir_path.join(file);
         fs::write(&dest, template).unwrap_or_else(|e| {
-            eprintln!("Error: could not write docs/{dir}/{file}: {e}");
+            eprintln!("Error: could not write {}: {e}", dest.display());
             std::process::exit(1);
         });
-        println!("Created docs/{dir}/{file}");
+        println!("Created {}", dest.display());
     }
 }
 
-fn cmd_make(doc: &DocType, bare: bool, minimal: bool, lang: &str) {
+fn cmd_make(doc: &DocType, bare: bool, minimal: bool, lang: &str, path: &str) {
     // Validate flag availability
     if minimal && !doc.has_minimal {
         eprintln!(
@@ -271,9 +286,9 @@ fn cmd_make(doc: &DocType, bare: bool, minimal: bool, lang: &str) {
     let template = get_make_template(doc, bare, minimal, lang)
         .expect("template should exist after validation");
 
-    let dir_path = docs_dir().join(doc.dir);
+    let dir_path = docs_dir(path).join(doc.dir);
     fs::create_dir_all(&dir_path).unwrap_or_else(|e| {
-        eprintln!("Error: could not create directory docs/{}: {e}", doc.dir);
+        eprintln!("Error: could not create directory {}: {e}", dir_path.display());
         std::process::exit(1);
     });
 
@@ -281,18 +296,24 @@ fn cmd_make(doc: &DocType, bare: bool, minimal: bool, lang: &str) {
     let filename = format!("{}-{:03}.md", doc.prefix, n);
     let dest = dir_path.join(&filename);
     fs::write(&dest, template).unwrap_or_else(|e| {
-        eprintln!("Error: could not write docs/{}/{}: {e}", doc.dir, filename);
+        eprintln!("Error: could not write {}: {e}", dest.display());
         std::process::exit(1);
     });
-    println!("Created docs/{}/{}", doc.dir, filename);
+    println!("Created {}", dest.display());
 }
 
-fn docs_dir() -> PathBuf {
+/// Resolves the base documentation directory. `path` may be relative
+/// (resolved against the current working directory) or absolute.
+fn docs_dir(path: &str) -> PathBuf {
+    let p = Path::new(path);
+    if p.is_absolute() {
+        return p.to_path_buf();
+    }
     std::env::current_dir().unwrap_or_else(|e| {
         eprintln!("Error: could not determine current directory: {e}");
         std::process::exit(1);
     })
-    .join("docs")
+    .join(p)
 }
 
 // ── Entry point ───────────────────────────────────────────────────
@@ -300,12 +321,12 @@ fn docs_dir() -> PathBuf {
 fn main() {
     let cli = Cli::parse();
     match cli.command {
-        Commands::Init { bare, lang } => cmd_init(bare, &lang),
+        Commands::Init { bare, lang, path } => cmd_init(bare, &lang, &path),
         Commands::Make(target) => match target {
-            MakeTarget::Adr { bare, minimal, lang } => cmd_make(&ADR, bare, minimal, &lang),
-            MakeTarget::Req { bare, minimal, lang } => cmd_make(&REQ, bare, minimal, &lang),
-            MakeTarget::Uc  { bare, minimal, lang } => cmd_make(&UC,  bare, minimal, &lang),
-            MakeTarget::Us  { bare, minimal, lang } => cmd_make(&US,  bare, minimal, &lang),
+            MakeTarget::Adr { bare, minimal, lang, path } => cmd_make(&ADR, bare, minimal, &lang, &path),
+            MakeTarget::Req { bare, minimal, lang, path } => cmd_make(&REQ, bare, minimal, &lang, &path),
+            MakeTarget::Uc  { bare, minimal, lang, path } => cmd_make(&UC,  bare, minimal, &lang, &path),
+            MakeTarget::Us  { bare, minimal, lang, path } => cmd_make(&US,  bare, minimal, &lang, &path),
         },
     }
 }

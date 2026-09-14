@@ -75,7 +75,7 @@ does not cause the next generated file to reuse that number).
 ### `docsdog init`
 
 ```
-docsdog init [--bare] [--lang <LANG>]
+docsdog init [--bare] [--lang <LANG>] [--path <PATH>]
 ```
 
 Creates the `docs/` directory with four subdirectories (`adr`, `req`, `uc`,
@@ -86,11 +86,17 @@ Creates the `docs/` directory with four subdirectories (`adr`, `req`, `uc`,
 | (none) | Full index templates with guidance comments (💬) and tips (💡) |
 | `--bare` | Bare index templates — placeholders only, no guidance |
 | `--lang <LANG>` | Template language (default: `en`). Supported: `en`, `pt-br` |
+| `--path <PATH>` | Base directory to scaffold into (default: `docs`). Relative paths are resolved against the current working directory; absolute paths are used as-is |
+
+```bash
+# Scaffold into ./documentation instead of ./docs
+docsdog init --path documentation
+```
 
 ### `docsdog make`
 
 ```
-docsdog make <TYPE> [--bare] [--minimal] [--lang <LANG>]
+docsdog make <TYPE> [--bare] [--minimal] [--lang <LANG>] [--path <PATH>]
 ```
 
 Generates a new tracked document of the given type with an auto-incremented ID.
@@ -103,8 +109,17 @@ Generates a new tracked document of the given type with an auto-incremented ID.
 | `--bare` | Bare template — placeholders only |
 | `--minimal` | Minimal template — fewer/simpler sections |
 | `--lang <LANG>` | Template language (default: `en`). Supported: `en`, `pt-br` |
+| `--path <PATH>` | Base directory the document is generated into (default: `docs`). Relative paths are resolved against the current working directory; absolute paths are used as-is |
 
 Both flags can be combined (`--bare --minimal`).
+
+```bash
+# Generate documentation/adr/ADR-001.md instead of docs/adr/ADR-001.md
+docsdog make adr --path documentation
+```
+
+Numbering is scoped to the resolved directory, so `--path` does not affect
+which number is picked — each target directory keeps its own sequence.
 
 ### Template Variants Per Type
 
@@ -142,3 +157,26 @@ cargo build --release
 
 The binary embeds all template files at compile time — no runtime file-system
 dependency on the templates directory.
+
+## Nix
+
+This repository's [flake](../flake.nix) exposes the CLI as `packages.docsdog-cli`
+(aliased to `packages.default`), producing a `docsdog` binary. Run it directly:
+
+```bash
+nix run github:Hugo0Vaz/docsdog
+```
+
+Or import the flake into your own configuration (e.g. a NixOS or home-manager
+flake) and add `docsdog.packages.${system}.docsdog-cli` to your packages:
+
+```nix
+{
+  inputs.docsdog.url = "github:Hugo0Vaz/docsdog";
+
+  outputs = { nixpkgs, docsdog, ... }: {
+    # e.g. inside a NixOS configuration
+    environment.systemPackages = [ docsdog.packages.${system}.docsdog-cli ];
+  };
+}
+```
