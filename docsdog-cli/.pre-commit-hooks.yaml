@@ -1,0 +1,21 @@
+# Hooks de pre-commit para projetos que adotam o padrao DocsDog.
+#
+# `language: rust` faz o pre-commit compilar o binario `docsdog` a partir
+# deste repositorio (requer toolchain Rust na maquina do desenvolvedor).
+# Para usar um binario ja instalado (ex.: baixado de uma release) em vez de
+# compilar, troque `language: rust` por `language: system` nos hooks abaixo —
+# nesse caso o pre-commit so chama `docsdog`, que precisa estar no PATH.
+- id: docsdog-check
+  name: docsdog check
+  description: Valida os artefatos em docs/ contra as regras R1-R14.
+  entry: docsdog check --estrito
+  language: rust
+  files: ^docs/
+  pass_filenames: false
+- id: docsdog-fmt
+  name: docsdog fmt
+  description: Normaliza o front matter dos artefatos em docs/.
+  entry: docsdog fmt
+  language: rust
+  files: ^docs/
+  pass_filenames: false

@@ -1,0 +1,18 @@
+[package]
+name = "docsdog-core"
+version = "0.1.0"
+edition = "2024"
+description = "Nucleo puro do padrao de documentacao SDD do DocsDog: modelo, validacao, rastreamento e geracao de artefatos."
+
+[dependencies]
+deunicode = "1.6.2"
+regex = "1.13.1"
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde-saphyr = "2.1.0"
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+walkdir = "2.5.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"

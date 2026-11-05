@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AcFrontMatter",
+  "type": "object",
+  "properties": {
+    "automatizado": {
+      "type": "boolean",
+      "default": false
+    },
+    "contexto": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "decisoes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "responsavel": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "teste_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "verifica": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verificacao": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verificacao"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "versao": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "titulo",
+    "status",
+    "versao",
+    "responsavel",
+    "verifica"
+  ],
+  "$defs": {
+    "Status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "proposto",
+        "aprovado",
+        "implementado",
+        "verificado",
+        "rejeitado",
+        "obsoleto"
+      ]
+    },
+    "Verificacao": {
+      "type": "string",
+      "enum": [
+        "teste",
+        "demonstracao",
+        "inspecao",
+        "analise"
+      ]
+    }
+  }
+}

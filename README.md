@@ -31,10 +31,15 @@ system should work, contributors are free to implement the models in any languag
 
 ## DocsDog CLI
 
-The DocsDog CLI scaffolds and generates project documentation templates
-following the DocsDog specification.
+The DocsDog CLI (`docsdog`) scaffolds, validates and traces the DocsDog
+documentation standard: a spec-driven set of Markdown artifacts (User
+Histories, Use Cases, Requirements, Acceptance Criteria and Architecture
+Decision Records) with YAML front matter, automatically checked and
+cross-referenced.
 
 - [Documentation](./docsdog-cli/README.md)
+- The core logic lives in `docsdog-core/` (a library crate) so it can be
+  reused by other frontends, such as a future GUI.
 
 ## Implementations
 

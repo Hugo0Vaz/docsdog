@@ -1,6 +1,9 @@
 result/
 result
 
+# Rust (workspace build output; Cargo.lock IS committed — binary crate)
+target/
+
 # Python (uv / virtualenv)
 .venv/
 

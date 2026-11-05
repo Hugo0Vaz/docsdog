@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AdrFrontMatter",
+  "description": "Extensao DocsDog (nao faz parte da SPEC ISO 29148 original). Mantem o\nformato MADR; `substitui`/`substituida_por` cobre \"superseded by\".",
+  "type": "object",
+  "properties": {
+    "consultados": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "data_decisao": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "decisores": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "informados": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "responsavel": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "substitui": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "versao": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "titulo",
+    "status",
+    "versao",
+    "responsavel"
+  ],
+  "$defs": {
+    "Status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "proposto",
+        "aprovado",
+        "implementado",
+        "verificado",
+        "rejeitado",
+        "obsoleto"
+      ]
+    }
+  }
+}

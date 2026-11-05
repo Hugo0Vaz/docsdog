@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReqFrontMatter",
+  "type": "object",
+  "properties": {
+    "categoria": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "conflita_com": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "decisoes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "depende_de": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "deriva_de": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "dificuldade": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Dificuldade"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "escopo": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Escopo"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "metrica": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Metrica"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "origem": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prioridade": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Prioridade"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "responsavel": {
+      "type": "string"
+    },
+    "restringe": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "risco": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Risco"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "subtipo": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "tipo": {
+      "$ref": "#/$defs/TipoReq"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "verificacao": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verificacao"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "versao": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "titulo",
+    "status",
+    "versao",
+    "responsavel",
+    "tipo",
+    "origem"
+  ],
+  "$defs": {
+    "Dificuldade": {
+      "type": "string",
+      "enum": [
+        "facil",
+        "nominal",
+        "dificil"
+      ]
+    },
+    "Escopo": {
+      "type": "string",
+      "enum": [
+        "local",
+        "global"
+      ]
+    },
+    "Metrica": {
+      "type": "object",
+      "properties": {
+        "alvo": {
+          "type": "string",
+          "default": ""
+        },
+        "condicao": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "medida": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "Prioridade": {
+      "type": "string",
+      "enum": [
+        "alta",
+        "media",
+        "baixa"
+      ]
+    },
+    "Risco": {
+      "type": "string",
+      "enum": [
+        "alto",
+        "medio",
+        "baixo"
+      ]
+    },
+    "Status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "proposto",
+        "aprovado",
+        "implementado",
+        "verificado",
+        "rejeitado",
+        "obsoleto"
+      ]
+    },
+    "TipoReq": {
+      "type": "string",
+      "enum": [
+        "funcional",
+        "nao_funcional"
+      ]
+    },
+    "Verificacao": {
+      "type": "string",
+      "enum": [
+        "teste",
+        "demonstracao",
+        "inspecao",
+        "analise"
+      ]
+    }
+  }
+}

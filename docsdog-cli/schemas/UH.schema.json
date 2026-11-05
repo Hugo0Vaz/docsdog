@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UhFrontMatter",
+  "type": "object",
+  "properties": {
+    "decisoes": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "epico": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "id": {
+      "type": "string"
+    },
+    "prioridade": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Prioridade"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "responsavel": {
+      "type": "string"
+    },
+    "stakeholders": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "tags": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "string"
+      }
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "versao": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id",
+    "titulo",
+    "status",
+    "versao",
+    "responsavel"
+  ],
+  "$defs": {
+    "Prioridade": {
+      "type": "string",
+      "enum": [
+        "alta",
+        "media",
+        "baixa"
+      ]
+    },
+    "Status": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "proposto",
+        "aprovado",
+        "implementado",
+        "verificado",
+        "rejeitado",
+        "obsoleto"
+      ]
+    }
+  }
+}

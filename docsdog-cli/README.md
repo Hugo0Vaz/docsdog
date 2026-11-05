@@ -1,182 +1,237 @@
 # DocsDog CLI
 
-DocsDog CLI scaffolds and generates project documentation templates following the
-docsdog specification. It handles both index documents (the container catalogs)
-and individual tracked documents (requirements, use cases, ADRs, user stories).
+`docsdog` cria, valida e rastreia um padrão de documentação *spec-driven*
+baseado na ISO/IEC/IEEE 29148:2018: Histórias de Usuário (UH), Casos de Uso
+(UC), Requisitos (REQ) e Critérios de Aceite (AC), além de Decisões de
+Arquitetura (ADR, extensão DocsDog) — todos em Markdown com front matter YAML,
+versionados junto com o código.
 
-## Quick Start
+A lógica de domínio (modelo, carregamento, validação, rastreamento, geração)
+vive em `docsdog-core`, uma biblioteca separada deste binário para que outros
+front-ends (ex.: uma futura GUI) possam reutilizá-la.
+
+## Instalação
 
 ```bash
-# Scaffold the docs/ directory with index documents
-docsdog init
-
-# Generate individual tracked documents
-docsdog make req      # → docs/req/REQ-001.md
-docsdog make uc       # → docs/uc/UC-001.md
-docsdog make adr      # → docs/adr/ADR-001.md
-docsdog make us       # → docs/us/US-001.md
+cargo install --path docsdog-cli
 ```
 
-## Directory Structure
+Binários pré-compilados para Linux (x86_64, aarch64, musl), macOS (x86_64,
+aarch64) e Windows (x86_64) são publicados em cada release (veja
+`.github/workflows/release.yml`).
 
-After `docsdog init`, the following is created under `./docs/` in the current
-working directory:
+## Quick start
+
+```bash
+# Cria docs/ com o padrão, os templates e (opcionalmente) o exemplo de referência
+docsdog init --exemplo
+
+# Cria artefatos encadeados
+docsdog new uh "Recuperar acesso apos esquecer a senha"
+docsdog new uc "Redefinir senha por e-mail" --historias UH-0001
+docsdog new req "Enviar link de redefinicao" --origem UC-0001
+docsdog new ac "Link enviado com sucesso" --verifica REQ-0001
+
+# Valida tudo
+docsdog check --estrito
+
+# Gera docs/TRACE.md (rastreabilidade + cobertura)
+docsdog trace
+```
+
+## Estrutura gerada em `docs/`
 
 ```
 docs/
-├── adr/
-│   └── adrs.md          # ADR Log (index)
-├── req/
-│   └── srs.md           # Software Requirements Specification (index)
-├── uc/
-│   └── ucs.md           # Use Case Specification (index)
-└── us/
-    └── uss.md           # User Story Specification (index)
+├── README.md          # o padrao (explicação dos tipos/relações, gerado por init)
+├── DECISOES.md         # decisões tomadas ao adotar o padrão neste projeto
+├── TRACE.md            # GERADO por `docsdog trace` — nunca editado a mão
+├── _templates/{UH,UC,REQ,AC,ADR}.md
+├── uh/UH-0001-slug.md
+├── uc/UC-0001-slug.md
+├── reqs/REQ-0001-slug.md
+├── ac/AC-0001-slug.md
+└── adr/ADR-0001-slug.md
 ```
 
-Individual documents land next to their index:
+## Modelo de artefatos
 
+| Pasta   | Prefixo | Artefato              |
+|---------|---------|------------------------|
+| `uh/`   | `UH`    | História de usuário   |
+| `uc/`   | `UC`    | Caso de uso            |
+| `reqs/` | `REQ`   | Requisito (RF ou RNF) |
+| `ac/`   | `AC`    | Critério de aceite    |
+| `adr/`  | `ADR`   | Decisão de arquitetura (extensão DocsDog) |
+
+Cada arquivo é `PASTA/PREFIXO-NNNN[-slug].md`. O `id` do front matter é a
+fonte da verdade e deve coincidir com o início do nome do arquivo. IDs nunca
+são reutilizados nem renumerados.
+
+Relações são declaradas uma única vez, no artefato mais concreto, apontando
+para o mais abstrato; o inverso é sempre calculado:
+
+| Campo          | Em             | Destino        | Inverso calculado  |
+|----------------|----------------|----------------|---------------------|
+| `historias`    | UC             | UH             | `detalhada_por`     |
+| `origem`       | REQ            | UH, UC         | `origina`           |
+| `deriva_de`    | REQ            | REQ            | `derivados`         |
+| `restringe`    | REQ (RNF)      | REQ (RF), UC   | `restringido_por`   |
+| `depende_de`   | REQ            | REQ            | `dependentes`       |
+| `conflita_com` | REQ            | REQ (simétrico)| `conflita_com`      |
+| `verifica`     | AC             | REQ            | `verificado_por`    |
+| `contexto`     | AC             | UH, UC         | `contextualiza`     |
+| `decisoes`     | UH, UC, REQ, AC| ADR            | `decide_sobre`      |
+| `substitui`    | ADR            | ADR            | `substituida_por`   |
+
+**Importante**: chaves de front matter e valores de enum (`status`, `tipo`,
+`categoria`, `prioridade`, etc.) são sempre os tokens em português definidos
+pelo schema, **independente do idioma escolhido** — isso é o que garante um
+único schema/validação para os dois idiomas. O que muda com `--lang` é a
+prosa: comentários dos templates, `docs/README.md` gerado e o conteúdo do
+exemplo de referência.
+
+## Referência de comandos
+
+Opções globais: `--root <dir>` (padrão: procura `docs/` subindo a partir do
+diretório atual), `--formato texto|json` (em `check`, `trace --stdout`,
+`impacto`, `mostrar`), `--sem-cor` (também respeita `NO_COLOR`).
+
+### `docsdog init [--forcar] [--exemplo] [--lang pt-br|en-us]`
+
+Cria `docs/` com o padrão, `DECISOES.md`, os templates em `_templates/` e,
+com `--exemplo`, um domínio de referência completo (recuperação de senha,
+13 artefatos, 0 erros/avisos em `check --estrito`). Não sobrescreve arquivos
+existentes, a menos que `--forcar` seja passado. `--lang` define o idioma da
+prosa gerada (padrão: `idioma` em `docs/.spec.yaml`, senão `pt-br`).
+
+### `docsdog new <uh|uc|req|ac|adr> "<titulo>" [opções]`
+
+Calcula o próximo ID livre, gera o slug a partir do título, e cria o arquivo.
+Opções que preenchem relações (`--origem`, `--historias`, `--restringe`,
+`--deriva-de`, `--verifica`, `--contexto`, `--decisoes`, `--substitui`,
+todas aceitando listas separadas por vírgula) são validadas contra os
+artefatos existentes **antes** de o arquivo ser criado — uma referência
+inválida aborta com código 1 e nada é gravado. `--nf <categoria>` marca um
+REQ como `tipo: nao_funcional` com a categoria dada. `--responsavel` usa
+`git config user.name` quando omitido.
+
+### `docsdog next <uh|uc|req|ac|adr>`
+
+Imprime o próximo ID livre para o tipo.
+
+### `docsdog check [--estrito]`
+
+Executa as regras R1–R14 (§4.2 da especificação): identificação e unicidade
+de ID, referências válidas e do tipo certo, REQ com origem e verificado por
+AC ativo, RNF com categoria/métrica/`restringe` coerentes, UH aprovada
+originando REQ, UC com história, nada referenciando um artefato inativo sem
+aviso, RF sem `restringe`/`categoria`, campo desconhecido, ciclos em
+`deriva_de`/`depende_de`/`substitui`, seções obrigatórias do corpo
+presentes, e consistência de status entre artefatos relacionados.
+`--estrito` trata avisos como erros.
+
+Códigos de saída: `0` sucesso, `1` erro de validação, `2` uso incorreto, `3`
+erro de I/O ou YAML (um arquivo com YAML inválido não impede a validação dos
+demais).
+
+### `docsdog trace [--stdout] [--verificar]`
+
+Gera `docs/TRACE.md`: a cadeia UH→UC→REQ→AC, uma tabela de requisitos, RNF
+agrupados por categoria, indicadores de cobertura (% de REQ ativos com AC,
+% de AC automatizados, % de REQ por status) e a lista de órfãos (violações
+de R3/R4/R7/R8). Saída determinística: rodar duas vezes sem mudanças não
+altera o arquivo. `--verificar` falha (código 1) se o arquivo estiver
+desatualizado — use isso no CI.
+
+### `docsdog impacto <ID> [--montante]`
+
+Lista o fecho transitivo a jusante do artefato (o que pode ser afetado se
+ele mudar), agrupado por tipo. `--montante` lista o fecho a montante (de
+onde ele vem).
+
+### `docsdog grafo [ID]`
+
+Emite um `flowchart LR` Mermaid de todo o conjunto, ou do subgrafo
+(montante + jusante) de um ID.
+
+### `docsdog mostrar <ID>`
+
+Imprime atributos, relações diretas e relações inversas do artefato.
+
+### `docsdog lint`
+
+Revisa a seção `## Enunciado`/`## Statement` dos REQ: termos vagos
+(configuráveis), ausência de verbo normativo (`deve`/`deveria`/`irá`), mais
+de um `deve` (singularidade), e RNF sem número no enunciado nem na métrica.
+
+### `docsdog fmt [--verificar]`
+
+Normaliza o front matter: ordem canônica das chaves, listas em formato flow
+(`[A, B]`), itens de lista ordenados. O corpo nunca é alterado.
+`--verificar` só reporta o que seria mudado.
+
+### `docsdog schema --saida <dir>`
+
+Gera os JSON Schemas de cada tipo (derivados de `docsdog-core` via
+`schemars`) em `<dir>/<PREFIXO>.schema.json` — use-os em editores (ex.: a
+extensão YAML do VS Code). Os schemas versionados em `schemas/` devem ser
+regenerados sempre que o modelo mudar; o CI falha se divergirem.
+
+## `docs/.spec.yaml` (opcional)
+
+```yaml
+categorias_extras: [acessibilidade]
+termos_vagos_extras: [turbo]
+idioma: pt-br   # ou en-us — padrao de `init`/`new` quando --lang nao e passado
+ignorar:
+  - id: REQ-0099
+    regra: R5
 ```
-docs/
-├── adr/
-│   ├── adrs.md          # index
-│   ├── ADR-001.md       # tracked
-│   └── ADR-002.md
-├── req/
-│   ├── srs.md
-│   ├── REQ-001.md
-│   └── REQ-002.md
-├── uc/
-│   ├── ucs.md
-│   └── UC-001.md
-└── us/
-    ├── uss.md
-    └── US-001.md
+
+## Integração contínua
+
+Exemplo de workflow para projetos que adotam o padrão (baixa o binário da
+release e valida PRs que tocam `docs/`):
+
+```yaml
+name: docs
+
+on:
+  pull_request:
+    paths: ["docs/**"]
+
+jobs:
+  docsdog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instala o docsdog
+        run: |
+          curl -sSL -o docsdog.tar.gz \
+            https://github.com/Hugo0Vaz/docsdog/releases/latest/download/docsdog-x86_64-unknown-linux-gnu.tar.gz
+          tar xzf docsdog.tar.gz
+          sudo mv docsdog /usr/local/bin/
+      - run: docsdog check --estrito
+      - run: docsdog trace --verificar
 ```
 
-## Filename Numbering
+Hooks de `pre-commit` prontos estão em `.pre-commit-hooks.yaml` (`docsdog-check`,
+`docsdog-fmt`).
 
-Tracked documents follow the pattern `PREFIX-NNN.md` where `NNN` is a
-zero-padded, auto-incrementing number:
+## Saída JSON
 
-| Command | Prefix | Example |
-|---------|--------|---------|
-| `make adr` | `ADR` | `ADR-001.md` |
-| `make req` | `REQ` | `REQ-001.md` |
-| `make uc`  | `UC`  | `UC-001.md` |
-| `make us`  | `US`  | `US-001.md` |
+`--formato json` em `check`, `impacto` e `mostrar` produz JSON estável:
 
-The CLI scans the target directory, finds the highest existing number, and
-emits the next one. Gaps in the sequence are left unfilled (deleting file 001
-does not cause the next generated file to reuse that number).
+- `check`: `{"artefatos": N, "diagnosticos": [{"nivel","regra","arquivo","linha","mensagem","dica"}]}`.
+- `impacto`: `{"id", "direcao": "montante"|"jusante", "artefatos": {"UH": [...], "UC": [...], ...}}`.
+- `trace --stdout --formato json`: `"<conteudo markdown de TRACE.md como string>"`.
 
-## CLI Reference
-
-### `docsdog init`
-
-```
-docsdog init [--bare] [--lang <LANG>] [--path <PATH>]
-```
-
-Creates the `docs/` directory with four subdirectories (`adr`, `req`, `uc`,
-`us`) and one index document per directory.
-
-| Flag | Effect |
-|------|--------|
-| (none) | Full index templates with guidance comments (💬) and tips (💡) |
-| `--bare` | Bare index templates — placeholders only, no guidance |
-| `--lang <LANG>` | Template language (default: `en`). Supported: `en`, `pt-br` |
-| `--path <PATH>` | Base directory to scaffold into (default: `docs`). Relative paths are resolved against the current working directory; absolute paths are used as-is |
+## Desenvolvimento
 
 ```bash
-# Scaffold into ./documentation instead of ./docs
-docsdog init --path documentation
-```
-
-### `docsdog make`
-
-```
-docsdog make <TYPE> [--bare] [--minimal] [--lang <LANG>] [--path <PATH>]
-```
-
-Generates a new tracked document of the given type with an auto-incremented ID.
-
-`<TYPE>` is one of: `adr`, `req`, `uc`, `us`.
-
-| Flag | Effect |
-|------|--------|
-| (none) | Full template with guidance comments and tips |
-| `--bare` | Bare template — placeholders only |
-| `--minimal` | Minimal template — fewer/simpler sections |
-| `--lang <LANG>` | Template language (default: `en`). Supported: `en`, `pt-br` |
-| `--path <PATH>` | Base directory the document is generated into (default: `docs`). Relative paths are resolved against the current working directory; absolute paths are used as-is |
-
-Both flags can be combined (`--bare --minimal`).
-
-```bash
-# Generate documentation/adr/ADR-001.md instead of docs/adr/ADR-001.md
-docsdog make adr --path documentation
-```
-
-Numbering is scoped to the resolved directory, so `--path` does not affect
-which number is picked — each target directory keeps its own sequence.
-
-### Template Variants Per Type
-
-Not every type has every variant. The table below shows which flags are valid
-for each type:
-
-| Command | `--bare` | `--minimal` | `--bare --minimal` |
-|---------|----------|-------------|---------------------|
-| `make adr` | ✓ | ✓ — fewer sections | ✓ — bare-minimal |
-| `make req` | ✓ | ✗ | ✗ |
-| `make uc`  | ✓ | ✓ — UML Simplified instead of Cockburn | ✓ — bare-minimal |
-| `make us`  | ✓ | ✗ | ✗ |
-
-Passing `--minimal` on a type that has no minimal template prints an error
-message and exits with code 1 without generating a file:
-
-```
-Error: --minimal is not available for 'req'. No minimal template exists.
-```
-
-### Template Semantics
-
-| Variant | What it provides |
-|---------|-----------------|
-| Full _(no flags)_ | Complete template with section descriptions (💬), writing tips (💡), example values, and structured placeholders. Best for complex or high-impact documents. |
-| Bare (`--bare`) | Same sections as the full template but with empty placeholders and minimal inline comments. For quick drafting when you know what to write. |
-| Minimal (`--minimal`) | Fewer sections than the full template (e.g., Cockburn → UML Simplified for use cases). For lower-risk or well-understood documents. |
-| Bare-minimal (`--bare --minimal`) | Fewer sections, empty placeholders, no guidance. For rapid authoring of straightforward documents. |
-
-## Build
-
-```bash
-cargo build --release
-```
-
-The binary embeds all template files at compile time — no runtime file-system
-dependency on the templates directory.
-
-## Nix
-
-This repository's [flake](../flake.nix) exposes the CLI as `packages.docsdog-cli`
-(aliased to `packages.default`), producing a `docsdog` binary. Run it directly:
-
-```bash
-nix run github:Hugo0Vaz/docsdog
-```
-
-Or import the flake into your own configuration (e.g. a NixOS or home-manager
-flake) and add `docsdog.packages.${system}.docsdog-cli` to your packages:
-
-```nix
-{
-  inputs.docsdog.url = "github:Hugo0Vaz/docsdog";
-
-  outputs = { nixpkgs, docsdog, ... }: {
-    # e.g. inside a NixOS configuration
-    environment.systemPackages = [ docsdog.packages.${system}.docsdog-cli ];
-  };
-}
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+cargo bench -p docsdog-cli --bench check   # T-29: check em 2000 artefatos <= 500ms
 ```
