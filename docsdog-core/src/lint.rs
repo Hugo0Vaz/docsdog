@@ -1,14 +1,17 @@
 //! Linguagem de requisitos (T-23, T-24): analisa `## Enunciado`/`## Statement`
-//! dos REQ em busca de termos vagos, ausencia de verbo normativo, mais de um
-//! "deve" (singularidade), e RNF sem numero no enunciado ou na metrica.
+//! dos REQ em busca de termos vagos, ausencia de verbo normativo
+//! (`deve`/`deveria`/`ira` em pt-br, `shall`/`should`/`will` em en-us), mais
+//! de um verbo normativo (singularidade), e RNF sem numero no enunciado ou
+//! na metrica. O idioma e detectado pelo cabecalho encontrado.
 
 use deunicode::deunicode;
 use regex::Regex;
 
+use crate::i18n::Idioma;
 use crate::modelo::{Diagnostico, Documento, FrontMatter, Nivel, TipoReq};
 
-/// Termos vagos nativos (§5.9), comparados sem acento e sem diferenciar
-/// maiusculas/minusculas.
+/// Termos vagos nativos (§5.9) em pt-br, comparados sem acento e sem
+/// diferenciar maiusculas/minusculas.
 pub const TERMOS_VAGOS_NATIVOS: &[&str] = &[
     "adequado",
     "adequadamente",
@@ -32,6 +35,47 @@ pub const TERMOS_VAGOS_NATIVOS: &[&str] = &[
     "qualquer",
 ];
 
+/// Equivalentes em en-us de `TERMOS_VAGOS_NATIVOS`, usados quando o REQ foi
+/// gerado em ingles (secao `## Statement`).
+pub const TERMOS_VAGOS_NATIVOS_EN: &[&str] = &[
+    "adequate",
+    "adequately",
+    "fast",
+    "quickly",
+    "user-friendly",
+    "easy",
+    "efficient",
+    "flexible",
+    "robust",
+    "etc",
+    "as much as possible",
+    "if possible",
+    "when appropriate",
+    "support",
+    "and/or",
+    "approximately",
+    "always",
+    "never",
+    "all",
+    "any",
+];
+
+fn termos_vagos_nativos(idioma: Idioma) -> &'static [&'static str] {
+    match idioma {
+        Idioma::PtBr => TERMOS_VAGOS_NATIVOS,
+        Idioma::EnUs => TERMOS_VAGOS_NATIVOS_EN,
+    }
+}
+
+/// Verbos normativos reconhecidos por idioma: (verbo_1, verbo_2, verbo_3).
+/// Em pt-br, `deve`/`deveria`/`ira`; em en-us, `shall`/`should`/`will`.
+fn verbos_normativos(idioma: Idioma) -> (&'static str, &'static str, &'static str) {
+    match idioma {
+        Idioma::PtBr => ("deve", "deveria", "ira"),
+        Idioma::EnUs => ("shall", "should", "will"),
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ConfiguracaoLint {
     pub termos_vagos_extras: Vec<String>,
@@ -41,15 +85,19 @@ fn normalizar(texto: &str) -> String {
     deunicode(texto).to_lowercase()
 }
 
-/// Extrai o texto entre o primeiro cabecalho que bata com um dos `titulos` e
-/// o proximo `## `/`### ` (ou o fim do corpo).
-fn secao<'a>(corpo: &'a str, titulos: &[&str]) -> Option<&'a str> {
-    for titulo in titulos {
+/// Extrai o texto do enunciado e o idioma em que o REQ foi escrito, a partir
+/// de qual cabecalho (`## Enunciado` ou `## Statement`) foi encontrado no
+/// corpo. Pega o texto ate o proximo `## `/`### ` (ou o fim do corpo).
+fn secao_enunciado(corpo: &str) -> Option<(&str, Idioma)> {
+    for (titulo, idioma) in [
+        ("## Enunciado", Idioma::PtBr),
+        ("## Statement", Idioma::EnUs),
+    ] {
         if let Some(inicio) = corpo.find(titulo) {
             let apos_titulo = inicio + titulo.len();
             let resto = &corpo[apos_titulo..];
             let fim = resto.find("\n#").unwrap_or(resto.len());
-            return Some(resto[..fim].trim());
+            return Some((resto[..fim].trim(), idioma));
         }
     }
     None
@@ -93,10 +141,10 @@ fn aviso(doc: &Documento, mensagem: String) -> Diagnostico {
     }
 }
 
-pub fn lint(docs: &[Documento], config: &ConfiguracaoLint) -> Vec<Diagnostico> {
-    let mut diagnosticos = Vec::new();
-
-    let termos_vagos: Vec<(String, Termo)> = TERMOS_VAGOS_NATIVOS
+/// Monta a lista de termos vagos (nativos do idioma + extras da config) ja
+/// compilados, uma unica vez por idioma pedido.
+fn termos_vagos_para(idioma: Idioma, config: &ConfiguracaoLint) -> Vec<(String, Termo)> {
+    termos_vagos_nativos(idioma)
         .iter()
         .map(|s| s.to_string())
         .chain(config.termos_vagos_extras.iter().cloned())
@@ -105,41 +153,54 @@ pub fn lint(docs: &[Documento], config: &ConfiguracaoLint) -> Vec<Diagnostico> {
             let compilado = compilar_termo(&normalizado);
             (termo, compilado)
         })
-        .collect();
-    let regex_deve = regex_palavra("deve");
-    let regex_deveria = regex_palavra("deveria");
-    let regex_ira = regex_palavra("ira");
+        .collect()
+}
+
+pub fn lint(docs: &[Documento], config: &ConfiguracaoLint) -> Vec<Diagnostico> {
+    let mut diagnosticos = Vec::new();
+
+    let termos_vagos_pt = termos_vagos_para(Idioma::PtBr, config);
+    let termos_vagos_en = termos_vagos_para(Idioma::EnUs, config);
 
     for doc in docs {
         let FrontMatter::Req(req) = &doc.front_matter else {
             continue;
         };
-        let Some(enunciado) = secao(&doc.corpo, &["## Enunciado", "## Statement"]) else {
+        let Some((enunciado, idioma)) = secao_enunciado(&doc.corpo) else {
             continue;
         };
         let normalizado = normalizar(enunciado);
 
-        for (termo, compilado) in &termos_vagos {
+        let termos_vagos = match idioma {
+            Idioma::PtBr => &termos_vagos_pt,
+            Idioma::EnUs => &termos_vagos_en,
+        };
+        for (termo, compilado) in termos_vagos {
             if termo_presente(compilado, &normalizado) {
                 diagnosticos.push(aviso(doc, format!("enunciado usa termo vago '{termo}'")));
             }
         }
 
-        let tem_deve = regex_deve.is_match(&normalizado);
-        let tem_deveria = regex_deveria.is_match(&normalizado);
-        let tem_ira = regex_ira.is_match(&normalizado);
-        if !tem_deve && !tem_deveria && !tem_ira {
+        let (verbo_1, verbo_2, verbo_3) = verbos_normativos(idioma);
+        let regex_verbo_1 = regex_palavra(verbo_1);
+        let regex_verbo_2 = regex_palavra(verbo_2);
+        let regex_verbo_3 = regex_palavra(verbo_3);
+
+        let tem_verbo_1 = regex_verbo_1.is_match(&normalizado);
+        let tem_verbo_2 = regex_verbo_2.is_match(&normalizado);
+        let tem_verbo_3 = regex_verbo_3.is_match(&normalizado);
+        if !tem_verbo_1 && !tem_verbo_2 && !tem_verbo_3 {
             diagnosticos.push(aviso(
                 doc,
-                "enunciado sem verbo normativo ('deve', 'deveria' ou 'ira')".to_string(),
+                format!("enunciado sem verbo normativo ('{verbo_1}', '{verbo_2}' ou '{verbo_3}')"),
             ));
         }
 
-        let ocorrencias_deve = regex_deve.find_iter(&normalizado).count();
-        if ocorrencias_deve > 1 {
+        let ocorrencias_verbo_1 = regex_verbo_1.find_iter(&normalizado).count();
+        if ocorrencias_verbo_1 > 1 {
             diagnosticos.push(aviso(
                 doc,
-                format!("enunciado usa 'deve' {ocorrencias_deve} vezes (provavel violacao de singularidade)"),
+                format!("enunciado usa '{verbo_1}' {ocorrencias_verbo_1} vezes (provavel violacao de singularidade)"),
             ));
         }
 
@@ -176,7 +237,7 @@ mod testes {
             "funcional"
         };
         let conteudo = format!(
-            "---\nid: REQ-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: {tipo}\norigem: [UH-0001]\n---\n\n## Enunciado\n\n{corpo_enunciado}\n\n## Justificativa\n\nPorque sim.\n"
+            "---\nid: REQ-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: {tipo}\norigem: [US-0001]\n---\n\n## Enunciado\n\n{corpo_enunciado}\n\n## Justificativa\n\nPorque sim.\n"
         );
         let caminho = dir.path().join("reqs");
         fs::create_dir_all(&caminho).unwrap();
@@ -248,6 +309,62 @@ mod testes {
     fn enunciado_limpo_nao_gera_diagnosticos() {
         let diagnosticos = validar_req(
             "Quando o usuario solicitar o relatorio, o sistema deve envia-lo em ate 5 segundos.",
+            true,
+        );
+        assert!(diagnosticos.is_empty(), "{diagnosticos:#?}");
+    }
+
+    fn validar_req_en(corpo_statement: &str, nf: bool) -> Vec<Diagnostico> {
+        let dir = tempfile::tempdir().unwrap();
+        let tipo = if nf {
+            "nao_funcional\ncategoria: seguranca\nmetrica:\n  alvo: \"no number\""
+        } else {
+            "funcional"
+        };
+        let conteudo = format!(
+            "---\nid: REQ-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: {tipo}\norigem: [US-0001]\n---\n\n## Statement\n\n{corpo_statement}\n\n## Rationale\n\nBecause.\n"
+        );
+        let caminho = dir.path().join("reqs");
+        fs::create_dir_all(&caminho).unwrap();
+        fs::write(caminho.join("REQ-0001.md"), conteudo).unwrap();
+        let docs: Vec<Documento> = carregar_diretorio(dir.path())
+            .into_iter()
+            .map(Result::unwrap)
+            .collect();
+        lint(&docs, &ConfiguracaoLint::default())
+    }
+
+    #[test]
+    fn en_us_detecta_termo_vago() {
+        let diagnosticos = validar_req_en("The system shall respond quickly.", false);
+        assert!(diagnosticos.iter().any(|d| d.mensagem.contains("quickly")));
+    }
+
+    #[test]
+    fn en_us_detecta_falta_de_verbo_normativo() {
+        let diagnosticos = validar_req_en("The system sends the report.", false);
+        assert!(
+            diagnosticos
+                .iter()
+                .any(|d| d.mensagem.contains("verbo normativo"))
+        );
+    }
+
+    #[test]
+    fn en_us_detecta_mais_de_um_shall() {
+        let diagnosticos =
+            validar_req_en("The system shall respond and shall log the request.", false);
+        assert!(
+            diagnosticos
+                .iter()
+                .any(|d| d.mensagem.contains("singularidade"))
+        );
+    }
+
+    #[test]
+    fn en_us_enunciado_limpo_nao_gera_diagnosticos() {
+        let diagnosticos = validar_req_en(
+            "When the user requests the report, the system shall send it within 5 seconds.",
             true,
         );
         assert!(diagnosticos.is_empty(), "{diagnosticos:#?}");

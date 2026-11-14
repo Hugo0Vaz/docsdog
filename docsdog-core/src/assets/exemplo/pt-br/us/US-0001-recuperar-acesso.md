@@ -1,12 +1,12 @@
 ---
-id: UH-0001
+id: US-0001
 titulo: "Recuperar acesso apos esquecer a senha"
 status: aprovado
 versao: 1
 responsavel: "Equipe de Produto"
 ---
 
-# UH-0001 — Recuperar acesso apos esquecer a senha
+# US-0001 — Recuperar acesso apos esquecer a senha
 
 **Como** usuario cadastrado
 **Quero** redefinir minha senha sem precisar falar com o suporte

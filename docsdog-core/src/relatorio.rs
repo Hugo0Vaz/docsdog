@@ -95,16 +95,16 @@ fn secao_cadeia<'a>(
     raiz_docs: &Path,
 ) -> String {
     let mut linhas = vec![
-        "## Cadeia UH -> UC -> REQ -> AC\n".to_string(),
-        "| UH | UC | REQ | AC |".to_string(),
+        "## Cadeia US -> UC -> REQ -> AC\n".to_string(),
+        "| US | UC | REQ | AC |".to_string(),
         "|----|----|-----|----|".to_string(),
     ];
 
     for doc in docs {
-        if doc.tipo() != TipoArtefato::Uh {
+        if doc.tipo() != TipoArtefato::Us {
             continue;
         }
-        let uh = link(doc.id(), docs_por_id, raiz_docs);
+        let us = link(doc.id(), docs_por_id, raiz_docs);
         let ucs = ids_ordenados(indice.entrada(doc.id()), "detalhada_por");
         let reqs_diretos = ids_ordenados(indice.entrada(doc.id()), "origina");
 
@@ -113,7 +113,7 @@ fn secao_cadeia<'a>(
             let uc_link = link(uc, docs_por_id, raiz_docs);
             let reqs_da_uc = ids_ordenados(indice.entrada(uc), "origina");
             if reqs_da_uc.is_empty() {
-                linhas.push(format!("| {uh} | {uc_link} | - | - |"));
+                linhas.push(format!("| {us} | {uc_link} | - | - |"));
                 alguma_linha = true;
                 continue;
             }
@@ -121,11 +121,11 @@ fn secao_cadeia<'a>(
                 let req_link = link(req, docs_por_id, raiz_docs);
                 let acs = ids_ordenados(indice.entrada(req), "verificado_por");
                 if acs.is_empty() {
-                    linhas.push(format!("| {uh} | {uc_link} | {req_link} | - |"));
+                    linhas.push(format!("| {us} | {uc_link} | {req_link} | - |"));
                 } else {
                     for ac in &acs {
                         linhas.push(format!(
-                            "| {uh} | {uc_link} | {req_link} | {} |",
+                            "| {us} | {uc_link} | {req_link} | {} |",
                             link(ac, docs_por_id, raiz_docs)
                         ));
                     }
@@ -137,11 +137,11 @@ fn secao_cadeia<'a>(
             let req_link = link(req, docs_por_id, raiz_docs);
             let acs = ids_ordenados(indice.entrada(req), "verificado_por");
             if acs.is_empty() {
-                linhas.push(format!("| {uh} | - | {req_link} | - |"));
+                linhas.push(format!("| {us} | - | {req_link} | - |"));
             } else {
                 for ac in &acs {
                     linhas.push(format!(
-                        "| {uh} | - | {req_link} | {} |",
+                        "| {us} | - | {req_link} | {} |",
                         link(ac, docs_por_id, raiz_docs)
                     ));
                 }
@@ -149,7 +149,7 @@ fn secao_cadeia<'a>(
             alguma_linha = true;
         }
         if !alguma_linha {
-            linhas.push(format!("| {uh} | - | - | - |"));
+            linhas.push(format!("| {us} | - | - | - |"));
         }
     }
 
@@ -507,15 +507,15 @@ mod testes {
     use crate::carregar::carregar_diretorio;
     use std::fs;
 
-    const UH: &str = "---\nid: UH-0001\ntitulo: Recuperar acesso\nstatus: aprovado\nversao: 1\nresponsavel: F\n---\ncorpo\n";
-    const UC: &str = "---\nid: UC-0001\ntitulo: Redefinir senha\nstatus: aprovado\nversao: 1\nresponsavel: F\natores:\n  primario: U\nhistorias: [UH-0001]\n---\ncorpo\n";
+    const US: &str = "---\nid: US-0001\ntitulo: Recuperar acesso\nstatus: aprovado\nversao: 1\nresponsavel: F\n---\ncorpo\n";
+    const UC: &str = "---\nid: UC-0001\ntitulo: Redefinir senha\nstatus: aprovado\nversao: 1\nresponsavel: F\natores:\n  primario: U\nhistorias: [US-0001]\n---\ncorpo\n";
     const REQ: &str = "---\nid: REQ-0001\ntitulo: Enviar link\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [UC-0001]\n---\ncorpo\n";
     const AC: &str = "---\nid: AC-0001\ntitulo: Link enviado\nstatus: aprovado\nversao: 1\nresponsavel: F\nverifica: [REQ-0001]\nautomatizado: true\n---\n## Cenario\n```gherkin\nDado\nQuando\nEntao\n```\n";
 
     fn carregar_fixture() -> (tempfile::TempDir, Vec<Documento>) {
         let dir = tempfile::tempdir().unwrap();
         for (caminho, conteudo) in [
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("uc/UC-0001.md", UC),
             ("reqs/REQ-0001.md", REQ),
             ("ac/AC-0001.md", AC),
@@ -538,7 +538,7 @@ mod testes {
         let primeiro = trace_markdown(&docs, dir.path(), &config);
         let segundo = trace_markdown(&docs, dir.path(), &config);
         assert_eq!(primeiro, segundo);
-        assert!(primeiro.contains("UH-0001"));
+        assert!(primeiro.contains("US-0001"));
         assert!(primeiro.contains("REQ-0001"));
         assert!(primeiro.contains("AC-0001"));
     }
@@ -553,9 +553,9 @@ mod testes {
     }
 
     #[test]
-    fn impacto_jusante_de_uh_inclui_uc_req_e_ac() {
+    fn impacto_jusante_de_us_inclui_uc_req_e_ac() {
         let (_dir, docs) = carregar_fixture();
-        let texto = impacto_texto("UH-0001", &docs, false);
+        let texto = impacto_texto("US-0001", &docs, false);
         assert!(texto.contains("UC-0001"));
         assert!(texto.contains("REQ-0001"));
         assert!(texto.contains("AC-0001"));
@@ -574,13 +574,13 @@ mod testes {
     fn mostrar_inclui_relacoes_diretas_e_inversas() {
         let (_dir, docs) = carregar_fixture();
         let texto = mostrar_texto("UC-0001", &docs).unwrap();
-        assert!(texto.contains("historias: UH-0001"));
+        assert!(texto.contains("historias: US-0001"));
         assert!(texto.contains("origina: REQ-0001"));
     }
 
     #[test]
     fn mostrar_retorna_none_para_id_inexistente() {
         let (_dir, docs) = carregar_fixture();
-        assert!(mostrar_texto("UH-9999", &docs).is_none());
+        assert!(mostrar_texto("US-9999", &docs).is_none());
     }
 }

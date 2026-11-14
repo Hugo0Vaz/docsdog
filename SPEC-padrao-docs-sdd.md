@@ -37,8 +37,8 @@ A equipe adota spec-driven development: o comportamento do software é descrito 
 │   ├── README.md               # o padrão (gerado a partir da §3–§6 desta spec)
 │   ├── TRACE.md                # GERADO por `spec trace` — nunca editado à mão
 │   ├── DECISOES.md             # decisões tomadas pelo agente durante a implementação
-│   ├── _templates/{UH,UC,REQ,AC}.md
-│   ├── uh/UH-0001-<slug>.md
+│   ├── _templates/{US,UC,REQ,AC}.md
+│   ├── us/US-0001-<slug>.md
 │   ├── uc/UC-0001-<slug>.md
 │   ├── reqs/REQ-0001-<slug>.md
 │   └── ac/AC-0001-<slug>.md
@@ -56,7 +56,7 @@ A equipe adota spec-driven development: o comportamento do software é descrito 
 │   ├── fmt.rs                  # normalização do front matter
 │   ├── config.rs               # docs/.spec.yaml
 │   └── assets/                 # templates, README do padrão e exemplo, embutidos com include_str!
-├── schemas/{UH,UC,REQ,AC}.schema.json   # GERADOS por `spec schema` (schemars); verificados no CI
+├── schemas/{US,UC,REQ,AC}.schema.json   # GERADOS por `spec schema` (schemars); verificados no CI
 ├── tests/
 │   ├── fixtures/{valido,invalido_*}/docs/...
 │   ├── cli.rs                  # testes de ponta a ponta (assert_cmd)
@@ -76,14 +76,14 @@ A equipe adota spec-driven development: o comportamento do software é descrito 
 
 | Pasta   | Prefixo | Artefato              | Papel na 29148                                   |
 |---------|---------|-----------------------|--------------------------------------------------|
-| `uh/`   | `UH`    | História de usuário   | Necessidade de stakeholder (StRS, §9.4.15)       |
+| `us/`   | `US`    | História de usuário   | Necessidade de stakeholder (StRS, §9.4.15)       |
 | `uc/`   | `UC`    | Caso de uso           | Cenário operacional (§9.4.17, Anexo A)           |
 | `reqs/` | `REQ`   | Requisito (RF ou RNF) | Requisito de sistema/software (§9.5, §9.6)       |
 | `ac/`   | `AC`    | Critério de aceite    | Verificação (§6.5.2.2, §9.6.19)                  |
 
 ### 3.2 Identificação (P-01 a P-04)
 
-- **P-01** O ID tem formato `^(UH|UC|REQ|AC)-\d{4}$`, com o prefixo correspondente à pasta.
+- **P-01** O ID tem formato `^(US|UC|REQ|AC)-\d{4}$`, com o prefixo correspondente à pasta.
 - **P-02** O nome do arquivo DEVE começar pelo ID; o sufixo `-<slug>` é opcional (`[a-z0-9-]+`).
 - **P-03** O campo `id` do YAML é a fonte da verdade e DEVE coincidir com o nome do arquivo.
 - **P-04** Um ID nunca é alterado nem reutilizado (§5.2.8.2). Artefato descartado recebe `status: obsoleto` ou `rejeitado` e o arquivo permanece.
@@ -102,17 +102,17 @@ A equipe adota spec-driven development: o comportamento do software é descrito 
 
 ### 3.4 Atributos comuns (§5.2.8.2)
 
-| Campo         | Tipo / valores                                                                          | UH | UC | REQ | AC |
+| Campo         | Tipo / valores                                                                          | US | UC | REQ | AC |
 |---------------|-----------------------------------------------------------------------------------------|----|----|-----|----|
 | `id`          | string (P-01)                                                                           | O  | O  | O   | O  |
 | `titulo`      | string não vazia                                                                        | O  | O  | O   | O  |
 | `status`      | `rascunho`, `proposto`, `aprovado`, `implementado`, `verificado`, `rejeitado`, `obsoleto` | O  | O  | O   | O  |
 | `versao`      | inteiro ≥ 1                                                                              | O  | O  | O   | O  |
 | `responsavel` | string                                                                                   | O  | O  | O   | O  |
-| `prioridade`  | `alta`, `media`, `baixa`                                                                 | O  | O  | O   | –  |
-| `risco`       | `alto`, `medio`, `baixo`                                                                 | –  | –  | O   | –  |
-| `dificuldade` | `facil`, `nominal`, `dificil`                                                            | –  | –  | O   | –  |
-| `verificacao` | `teste`, `demonstracao`, `inspecao`, `analise` (§6.5.2.2)                                | –  | –  | O   | O  |
+| `prioridade`  | `alta`, `media`, `baixa`                                                                 | P  | P  | P   | –  |
+| `risco`       | `alto`, `medio`, `baixo`                                                                 | –  | –  | P   | –  |
+| `dificuldade` | `facil`, `nominal`, `dificil`                                                            | –  | –  | P   | –  |
+| `verificacao` | `teste`, `demonstracao`, `inspecao`, `analise` (§6.5.2.2)                                | –  | –  | P   | P  |
 | `tags`        | lista de strings                                                                         | P  | P  | P   | P  |
 
 O = obrigatório · P = opcional · – = não se aplica (presença gera aviso).
@@ -121,7 +121,7 @@ Status `rejeitado` e `obsoleto` são **inativos**; os demais, **ativos**.
 
 ### 3.5 Campos específicos por tipo
 
-**UH**
+**US**
 
 | Campo          | Tipo            | Obrig. |
 |----------------|-----------------|--------|
@@ -136,7 +136,7 @@ Seções do corpo: `Como/quero/para` (três linhas em negrito), `## Contexto`, `
 |----------------------|------------------------|--------|
 | `atores.primario`    | string                 | O      |
 | `atores.secundarios` | lista de string        | P      |
-| `historias`          | lista de IDs UH (1..n) | O      |
+| `historias`          | lista de IDs US (1..n) | O      |
 
 Seções obrigatórias: `## Pré-condições`, `## Gatilho`, `## Fluxo principal`, `## Pós-condições`. Opcionais: `## Fluxos alternativos`, `## Exceções`.
 
@@ -148,7 +148,7 @@ Seções obrigatórias: `## Pré-condições`, `## Gatilho`, `## Fluxo principal
 | `categoria`    | ver §3.6                              | O se `nao_funcional`; null se `funcional` |
 | `subtipo`      | string (ex.: `externa`/`interna` para interface) | P             |
 | `escopo`       | `local`, `global`                     | O se `nao_funcional` (padrão `local`) |
-| `origem`       | lista de IDs UH/UC (1..n)             | O                        |
+| `origem`       | lista de IDs US/UC (1..n)             | O                        |
 | `deriva_de`    | lista de IDs REQ                      | P                        |
 | `restringe`    | lista de IDs REQ/UC                   | só RNF                   |
 | `depende_de`   | lista de IDs REQ                      | P                        |
@@ -162,7 +162,7 @@ Seções obrigatórias: `## Enunciado`, `## Justificativa`. Opcionais: `## Notas
 | Campo          | Tipo                         | Obrig. |
 |----------------|------------------------------|--------|
 | `verifica`     | lista de IDs REQ (1..n)      | O      |
-| `contexto`     | um ID UH ou UC               | P      |
+| `contexto`     | um ID US ou UC               | P      |
 | `automatizado` | bool                         | P (padrão false) |
 | `teste_ref`    | string (caminho/ID do teste) | O se `automatizado: true` |
 
@@ -209,25 +209,25 @@ Cada relação é declarada **uma única vez, no artefato a jusante** (mais conc
 
 | Campo          | Em  | Destinos permitidos | Card. | Inverso calculado  |
 |----------------|-----|---------------------|-------|--------------------|
-| `historias`    | UC  | UH                  | 1..n  | `detalhada_por`    |
-| `origem`       | REQ | UH, UC              | 1..n  | `origina`          |
+| `historias`    | UC  | US                  | 1..n  | `detalhada_por`    |
+| `origem`       | REQ | US, UC              | 1..n  | `origina`          |
 | `deriva_de`    | REQ | REQ                 | 0..n  | `derivados`        |
 | `restringe`    | REQ (RNF) | REQ (RF), UC  | 0..n  | `restringido_por`  |
 | `depende_de`   | REQ | REQ                 | 0..n  | `dependentes`      |
 | `conflita_com` | REQ | REQ                 | 0..n  | `conflita_com` (simétrico) |
 | `verifica`     | AC  | REQ                 | 1..n  | `verificado_por`   |
-| `contexto`     | AC  | UH, UC              | 0..1  | `contextualiza`    |
+| `contexto`     | AC  | US, UC              | 0..1  | `contextualiza`    |
 
 ```mermaid
 erDiagram
-    UH  ||--o{ UC  : "historias"
-    UH  ||--o{ REQ : "origem"
+    US  ||--o{ UC  : "historias"
+    US  ||--o{ REQ : "origem"
     UC  ||--o{ REQ : "origem"
     REQ ||--o{ REQ : "deriva_de / depende_de / conflita_com"
     REQ ||--o{ REQ : "restringe (RNF -> RF)"
     UC  ||--o{ REQ : "restringe (RNF -> UC)"
     REQ ||--|{ AC  : "verifica"
-    UH  ||--o{ AC  : "contexto"
+    US  ||--o{ AC  : "contexto"
     UC  ||--o{ AC  : "contexto"
 ```
 
@@ -241,7 +241,7 @@ erDiagram
 | R4  | Todo REQ ativo é verificado por ≥1 AC ativo                                                       | erro  | §5.2.5 |
 | R5  | RNF tem `categoria` válida e `metrica.alvo` não vazio                                             | erro  | §9.6.14 |
 | R6  | RNF com `escopo: local` tem ≥1 `restringe`; RNF `global` não tem `restringe`                      | erro  | §5.2.8.3 nota 1 |
-| R7  | UH com status `aprovado`/`implementado`/`verificado` origina ≥1 REQ (direto ou via UC)            | erro  | §5.2.6 |
+| R7  | US com status `aprovado`/`implementado`/`verificado` origina ≥1 REQ (direto ou via UC)            | erro  | §5.2.6 |
 | R8  | Todo UC tem ≥1 `historias`                                                                        | erro  | §5.2.6 |
 | R9  | Artefato ativo referenciando artefato inativo                                                     | aviso | §5.2.6 |
 | R10 | `restringe` em RF; `categoria` preenchida em RF; campo desconhecido no front matter               | erro / aviso / aviso | — |
@@ -288,7 +288,7 @@ erDiagram
 
 ### 5.3 `spec new <tipo> "<titulo>" [opções]`
 
-- **T-10** `tipo` ∈ `uh|uc|req|ac`. Calcula o próximo ID livre (maior número existente + 1, considerando também inativos), gera o slug a partir do título (minúsculo, sem acentos, `-`, máx. 50 chars) e cria o arquivo a partir do template.
+- **T-10** `tipo` ∈ `us|uc|req|ac`. Calcula o próximo ID livre (maior número existente + 1, considerando também inativos), gera o slug a partir do título (minúsculo, sem acentos, `-`, máx. 50 chars) e cria o arquivo a partir do template.
 - **T-11** Opções que preenchem relações: `--historias`, `--origem`, `--restringe`, `--deriva-de`, `--verifica`, `--contexto` (listas separadas por vírgula), e para REQ `--nf <categoria>` (define `tipo: nao_funcional` e `categoria`). Referências inválidas abortam com código 1, sem criar arquivo.
 - **T-12** Imprime o caminho do arquivo criado.
 
@@ -305,7 +305,7 @@ erDiagram
 ### 5.6 `spec trace`
 
 - **T-17** Gera `docs/TRACE.md` com:
-  1. tabela UH → UC → REQ → AC (REQ incluindo os originados via UC);
+  1. tabela US → UC → REQ → AC (REQ incluindo os originados via UC);
   2. tabela de requisitos: ID+título, tipo, categoria, status, origem, restringe, restringido por, verificado por, método;
   3. RNF agrupados por categoria, mais a lista de categorias sem requisitos;
   4. indicadores de cobertura: % de REQ ativos com AC, % de AC automatizados, % de REQ por status;
@@ -315,7 +315,7 @@ erDiagram
 
 ### 5.7 `spec impacto <ID>`
 
-- **T-20** Lista o fecho transitivo a jusante do artefato (o que pode ser afetado se ele mudar), agrupado por tipo. Ex.: `spec impacto UH-0001` → UCs, REQs (incluindo derivados e RNF que restringem), ACs e `teste_ref`.
+- **T-20** Lista o fecho transitivo a jusante do artefato (o que pode ser afetado se ele mudar), agrupado por tipo. Ex.: `spec impacto US-0001` → UCs, REQs (incluindo derivados e RNF que restringem), ACs e `teste_ref`.
 - **T-21** `--montante` lista o fecho a montante (de onde ele vem).
 
 ### 5.8 `spec grafo [ID]`
@@ -345,6 +345,29 @@ erDiagram
 - **T-28** `.github/workflows/ci.yml`: `fmt`, `clippy`, `test`, verificação dos schemas e cobertura em matriz Linux/macOS/Windows. Incluir no README um exemplo de workflow para os **projetos usuários** que baixa o binário da release e roda `spec check --estrito` e `spec trace --verificar` em PRs que tocam `docs/`.
 - **T-28a** `.github/workflows/release.yml`: ao criar tag `v*`, compila os alvos da T-02 e publica os binários com checksums SHA-256 (o agente PODE usar `cargo-dist`).
 
+### 5.13 `spec scan <arquivo.json>... [--estrito]` — integração com o CoreSPT
+
+- **T-36** Le um ou mais *scan documents* do CoreSPT (`docsdog-spec/scan.schema.json`/`relationship.schema.json`): relações `source -> predicate -> target` extraídas de código-fonte por uma ferramenta externa, por linguagem. `spec` não varre código-fonte — só consome o JSON já produzido (o CoreSPT, §14, delega essa extração a ferramentas externas).
+- **T-37** Só quatro kinds do namespace `docsdog:` têm equivalente no padrão SDD e são cruzados contra `docs/`; os demais kinds válidos do CoreSPT e qualquer namespace externo (`jira:`, `github:`, etc.) são ignorados sem diagnóstico, por exigência da própria especificação (§8, §16: "implementations MUST ignore unknown namespaces"):
+
+  | kind CoreSPT  | Tipo SDD |
+  |---|---|
+  | `usecase`     | `UC`  |
+  | `requirement` | `REQ` |
+  | `adr`         | `ADR` |
+  | `userstory`   | `US`  |
+
+  AC fica fora deste cruzamento — o vínculo código↔teste de aceite continua só por `AC.teste_ref`, sem duplicar mecanismo.
+- **T-38** Regras de consistência (diagnósticos no mesmo formato de `check`, T-06):
+
+  | #   | Regra | Nível |
+  |-----|-------|-------|
+  | RC1 | Relação malformada, ou `source`/`predicate`/`target` fora do formato do `relationship.schema.json` (o padrão de 3 partes de `target` só é cobrado do namespace `docsdog:`; outros namespaces só precisam da forma mínima `namespace:resto`, pois o próprio CoreSPT não interpreta namespaces externos) | erro |
+  | RC2 | `target` em `docsdog:<kind>:<id>` com kind mapeado, mas `id` fora do formato `PREFIXO-NNNN` esperado, ou target incompleto | erro |
+  | RC3 | `id` no formato certo, mas que não existe em `docs/` | erro |
+  | RC4 | Artefato ativo de um dos quatro tipos mapeados sem nenhuma relação de código apontando pra ele **neste conjunto de scans** (premissa: a chamada recebeu todos os scan documents relevantes do projeto) | aviso |
+- **T-39** Códigos de saída: os mesmos de `check` (T-05). `--estrito` trata avisos (RC4) como erros.
+
 ---
 
 ## 6. Requisitos não funcionais da ferramenta
@@ -367,14 +390,14 @@ Domínio: recuperação de senha. DEVE passar em `spec check --estrito` com 0 er
 
 | ID       | Tipo / categoria        | Relações |
 |----------|-------------------------|----------|
-| UH-0001  | História: recuperar acesso após esquecer a senha | — |
-| UC-0001  | Redefinir senha por e-mail | `historias: [UH-0001]` |
-| REQ-0001 | RF: enviar link de redefinição | `origem: [UH-0001, UC-0001]` |
+| US-0001  | História: recuperar acesso após esquecer a senha | — |
+| UC-0001  | Redefinir senha por e-mail | `historias: [US-0001]` |
+| REQ-0001 | RF: enviar link de redefinição | `origem: [US-0001, UC-0001]` |
 | REQ-0002 | RF: definir nova senha a partir do link (encerra sessões) | `origem: [UC-0001]`, `depende_de: [REQ-0001]` |
 | REQ-0003 | RNF seguranca: link de uso único, expira em 30 min | `origem: [UC-0001]`, `restringe: [REQ-0001, REQ-0002]` |
-| REQ-0004 | RNF desempenho: p95 ≤ 60 s até o provedor, 50 req/min | `origem: [UH-0001]`, `restringe: [REQ-0001]`, `verificacao: analise` |
+| REQ-0004 | RNF desempenho: p95 ≤ 60 s até o provedor, 50 req/min | `origem: [US-0001]`, `restringe: [REQ-0001]`, `verificacao: analise` |
 | REQ-0005 | RNF seguranca: não revelar se o e-mail está cadastrado | `origem: [UC-0001]`, `restringe: [UC-0001]` |
-| AC-0001..0005 | Um AC por REQ, na mesma ordem | `verifica: [REQ-000n]`, `contexto: UC-0001` (AC-0004: `UH-0001`) |
+| AC-0001..0005 | Um AC por REQ, na mesma ordem | `verifica: [REQ-000n]`, `contexto: UC-0001` (AC-0004: `US-0001`) |
 
 ---
 
@@ -385,7 +408,7 @@ Os templates DEVEM conter todas as chaves da §3.4–3.5 na ordem canônica, com
 - a orientação de redação (§5.2.4): `[Condição] [Sujeito] deve [ação] [objeto] [restrição]`;
 - o checklist das características (§5.2.5): necessário, apropriado, não ambíguo, completo, singular, factível, verificável, correto, conforme.
 
-Use os templates entregues junto com esta spec (`UH.md`, `UC.md`, `REQ.md`, `AC.md`) como ponto de partida exato.
+Use os templates entregues junto com esta spec (`US.md`, `UC.md`, `REQ.md`, `AC.md`) como ponto de partida exato.
 
 ---
 
@@ -393,7 +416,7 @@ Use os templates entregues junto com esta spec (`UH.md`, `UC.md`, `REQ.md`, `AC.
 
 Gerar um arquivo curto com:
 
-1. Ordem de trabalho: UH → (UC) → REQ → AC → `spec check` → `spec trace`.
+1. Ordem de trabalho: US → (UC) → REQ → AC → `spec check` → `spec trace`.
 2. Sempre criar artefatos com `spec new`, nunca numerar à mão.
 3. Nunca editar `TRACE.md`; nunca reutilizar ou renumerar IDs.
 4. Ao alterar o conteúdo de um artefato, incrementar `versao` e rodar `spec impacto <ID>` para revisar os afetados.
@@ -427,13 +450,13 @@ Cada critério DEVE ter ao menos um teste automatizado com o ID no nome (`fn ca0
 | CA-03 | Dois arquivos com o mesmo ID → erro R1 citando os dois caminhos. |
 | CA-04 | AC com `verifica: [REQ-0099]` inexistente → erro R2; e o REQ que perdeu seu único AC → erro R4. |
 | CA-05 | RNF sem `metrica.alvo` → R5; RNF `local` com `restringe: []` → R6; RF com `restringe` → R10. |
-| CA-06 | UH `aprovado` sem REQ originado (nem via UC) → R7; UC sem `historias` → R8. |
+| CA-06 | US `aprovado` sem REQ originado (nem via UC) → R7; UC sem `historias` → R8. |
 | CA-07 | `spec init --exemplo` em diretório vazio produz a árvore da §2 e o exemplo passa em `check --estrito`. |
-| CA-08 | `spec new req "Tempo de login" --nf desempenho --origem UH-0001 --restringe REQ-0001` cria `reqs/REQ-0006-tempo-de-login.md` com os campos preenchidos. |
+| CA-08 | `spec new req "Tempo de login" --nf desempenho --origem US-0001 --restringe REQ-0001` cria `reqs/REQ-0006-tempo-de-login.md` com os campos preenchidos. |
 | CA-09 | `spec new ac "x" --verifica REQ-0099` não cria arquivo e retorna 1. |
 | CA-10 | `spec trace` duas vezes seguidas → arquivo idêntico; `--verificar` após editar um REQ sem regenerar → código 1. |
 | CA-11 | `TRACE.md` do exemplo mostra REQ-0001 restringido por REQ-0003 e REQ-0004, e cobertura de AC de 100%. |
-| CA-12 | `spec impacto UH-0001` lista UC-0001, REQ-0001..0005 e AC-0001..0005. |
+| CA-12 | `spec impacto US-0001` lista UC-0001, REQ-0001..0005 e AC-0001..0005. |
 | CA-13 | `spec grafo REQ-0003` gera Mermaid contendo as arestas para REQ-0001, REQ-0002 e AC-0003 (snapshot); no CI Linux, a saída também é validada com `mmdc`. |
 | CA-14 | Ciclo `REQ-A deriva_de REQ-B` e `REQ-B deriva_de REQ-A` → erro R11. |
 | CA-15 | Enunciado "O sistema deve responder rapidamente e deve registrar log" → avisos de termo vago e de dois `deve`. |
@@ -443,6 +466,7 @@ Cada critério DEVE ter ao menos um teste automatizado com o ID no nome (`fn ca0
 | CA-19 | Bench `criterion` de `spec check` em fixture gerada com 2.000 artefatos: mediana ≤ 500 ms (build release). |
 | CA-20 | CI verde em Linux, macOS e Windows, incluindo `clippy -D warnings` e cobertura ≥ 90% em `validar.rs`/`rastrear.rs`. |
 | CA-21 | `spec schema --saida schemas/` reproduz byte a byte os schemas versionados; uma tag `v0.1.0` de teste gera os binários e checksums da T-02. |
+| CA-22 | `spec scan` com um scan document cobrindo todos os artefatos ativos (US/UC/REQ/ADR) do exemplo de referência → código 0 com `--estrito`; um `target` `docsdog:requirement:REQ-0099` inexistente → erro RC3, código 1. |
 
 ---
 
@@ -450,6 +474,28 @@ Cada critério DEVE ter ao menos um teste automatizado com o ID no nome (`fn ca0
 
 - **RF:** requisito funcional (`tipo: funcional`).
 - **RNF:** requisito não funcional (`tipo: nao_funcional`), com categoria da §3.6.
-- **A jusante / a montante:** mais concreto (AC) / mais abstrato (UH) na cadeia UH → UC → REQ → AC.
+- **A jusante / a montante:** mais concreto (AC) / mais abstrato (US) na cadeia US → UC → REQ → AC.
 - **Ativo / inativo:** status fora de / dentro de `{rejeitado, obsoleto}`.
 - **Fecho transitivo:** todos os artefatos alcançáveis seguindo as relações em uma direção.
+
+---
+
+## 13. Desvios registrados da implementação atual
+
+Este documento é a especificação normativa que originou a implementação,
+mas a implementação evoluiu depois e nem toda mudança foi retroalimentada
+aqui. Esta seção registra as divergências conhecidas entre o texto acima e
+o estado real do código, para que o documento continue útil sem fingir que
+está 100% sincronizado. Os requisitos originais (T-xx, P-xx, §2, §3.4 etc.)
+não foram reescritos — IDs de requisito e de teste continuam valendo como
+estão.
+
+| Item | Especificado | Realidade | Status |
+|------|--------------|-----------|--------|
+| T-01 — nome do binário | `spec` | `docsdog` | aceito — renomeação proposital, esta SPEC ficou desatualizada nesse ponto |
+| T-01 — edition | 2021 | 2024 | aceito |
+| T-01 — MSRV (`rust-version`) | obrigatório declarado em `Cargo.toml` | — | corrigido: `rust-version` foi adicionado aos dois `Cargo.toml` |
+| §2 — layout do repositório | crate binário único, `Cargo.toml`/`src/` na raiz | workspace com dois crates: `docsdog-core` (biblioteca, núcleo puro) e `docsdog-cli` (binário `docsdog`) | aceito — permite reutilizar o núcleo em outros front-ends (ex.: uma futura GUI) |
+| ADR, `--lang`, `.spec.yaml: idioma` | não existem nesta SPEC | implementados: tipo de artefato `ADR` (extensão DocsDog, campos `decisoes`/`substitui`), geração bilíngue pt-br/en-us (`docsdog init --lang`, `docsdog new --lang`) | aceito — extensão que nunca foi retroalimentada no texto normativo acima |
+| §3.4 — `prioridade`/`risco`/`dificuldade`/`verificacao` | marcados `O` (obrigatório) | sempre implementados como campo opcional (`Option`, sem valor gerado por `new`), consistente nos templates dos dois idiomas e em todas as regras R1-R14 | **corrigido**: tabela §3.4 atualizada para `P` (opcional), para refletir o que templates, modelo e validação já faziam de forma consistente |
+| Site de documentação publicado | — | o repositório chegou a ter um site mkdocs dedicado ao CoreSPT; foi removido por não ser prioridade no momento | descontinuado |

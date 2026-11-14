@@ -9,7 +9,7 @@ responsavel: "{{responsavel}}"
 atores:
   primario: "{ator principal}"
   # secundarios: [] # lista de strings (opcional)
-historias: [] # IDs de UH (1..n) — a(s) historia(s) que este caso de uso detalha
+historias: [] # IDs de US (1..n) — a(s) historia(s) que este caso de uso detalha
 # decisoes: [] # IDs de ADR que decidem algo sobre este caso de uso (opcional)
 ---
 

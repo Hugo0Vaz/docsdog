@@ -3,8 +3,8 @@
 Instrucoes para agentes de IA que vao escrever ou manter a documentacao `docs/`
 deste projeto com a CLI `docsdog`.
 
-1. **Ordem de trabalho**: UH -> (UC) -> REQ -> AC -> `docsdog check` -> `docsdog trace`.
-   Nao pule etapas: todo REQ precisa de uma UH ou UC de origem, todo AC precisa
+1. **Ordem de trabalho**: US -> (UC) -> REQ -> AC -> `docsdog check` -> `docsdog trace`.
+   Nao pule etapas: todo REQ precisa de uma US ou UC de origem, todo AC precisa
    de um REQ que ele verifica.
 2. **Sempre crie artefatos com `docsdog new <tipo> "titulo" [opcoes]`**, nunca
    numere ou nomeie arquivos a mao. `docsdog new` calcula o ID, o slug, e
@@ -20,7 +20,7 @@ deste projeto com a CLI `docsdog`.
    `teste_ref` no AC correspondente depois que o teste existir.
 6. **Um requisito por arquivo.** RNF sempre precisa de `metrica` com `alvo`
    mensuravel, e de `restringe` preenchido (escopo local) ou `escopo: global`.
-7. **Decisoes de arquitetura (ADR)**: se uma decisao afeta um UH/UC/REQ/AC,
+7. **Decisoes de arquitetura (ADR)**: se uma decisao afeta um US/UC/REQ/AC,
    adicione o ID da ADR no campo `decisoes` desse artefato — nao crie um
    campo equivalente na propria ADR.
 8. **Antes de abrir um PR**, rode `docsdog check --estrito`, `docsdog lint` e

@@ -17,7 +17,7 @@ responsavel: "{{responsavel}}"
 ## Context and Problem Statement
 
 {Describe the context and the problem — free form or as a question. Make the scope of
-the decision explicit by listing the UH/UC/REQ/AC artifacts it affects via their
+the decision explicit by listing the US/UC/REQ/AC artifacts it affects via their
 `decisoes` field.}
 
 <!-- Optional. -->

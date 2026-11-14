@@ -1,7 +1,7 @@
 # DocsDog CLI
 
 `docsdog` cria, valida e rastreia um padrão de documentação *spec-driven*
-baseado na ISO/IEC/IEEE 29148:2018: Histórias de Usuário (UH), Casos de Uso
+baseado na ISO/IEC/IEEE 29148:2018: Histórias de Usuário (US), Casos de Uso
 (UC), Requisitos (REQ) e Critérios de Aceite (AC), além de Decisões de
 Arquitetura (ADR, extensão DocsDog) — todos em Markdown com front matter YAML,
 versionados junto com o código.
@@ -27,8 +27,8 @@ aarch64) e Windows (x86_64) são publicados em cada release (veja
 docsdog init --exemplo
 
 # Cria artefatos encadeados
-docsdog new uh "Recuperar acesso apos esquecer a senha"
-docsdog new uc "Redefinir senha por e-mail" --historias UH-0001
+docsdog new us "Recuperar acesso apos esquecer a senha"
+docsdog new uc "Redefinir senha por e-mail" --historias US-0001
 docsdog new req "Enviar link de redefinicao" --origem UC-0001
 docsdog new ac "Link enviado com sucesso" --verifica REQ-0001
 
@@ -46,8 +46,8 @@ docs/
 ├── README.md          # o padrao (explicação dos tipos/relações, gerado por init)
 ├── DECISOES.md         # decisões tomadas ao adotar o padrão neste projeto
 ├── TRACE.md            # GERADO por `docsdog trace` — nunca editado a mão
-├── _templates/{UH,UC,REQ,AC,ADR}.md
-├── uh/UH-0001-slug.md
+├── _templates/{US,UC,REQ,AC,ADR}.md
+├── us/US-0001-slug.md
 ├── uc/UC-0001-slug.md
 ├── reqs/REQ-0001-slug.md
 ├── ac/AC-0001-slug.md
@@ -58,7 +58,7 @@ docs/
 
 | Pasta   | Prefixo | Artefato              |
 |---------|---------|------------------------|
-| `uh/`   | `UH`    | História de usuário   |
+| `us/`   | `US`    | História de usuário   |
 | `uc/`   | `UC`    | Caso de uso            |
 | `reqs/` | `REQ`   | Requisito (RF ou RNF) |
 | `ac/`   | `AC`    | Critério de aceite    |
@@ -73,15 +73,15 @@ para o mais abstrato; o inverso é sempre calculado:
 
 | Campo          | Em             | Destino        | Inverso calculado  |
 |----------------|----------------|----------------|---------------------|
-| `historias`    | UC             | UH             | `detalhada_por`     |
-| `origem`       | REQ            | UH, UC         | `origina`           |
+| `historias`    | UC             | US             | `detalhada_por`     |
+| `origem`       | REQ            | US, UC         | `origina`           |
 | `deriva_de`    | REQ            | REQ            | `derivados`         |
 | `restringe`    | REQ (RNF)      | REQ (RF), UC   | `restringido_por`   |
 | `depende_de`   | REQ            | REQ            | `dependentes`       |
 | `conflita_com` | REQ            | REQ (simétrico)| `conflita_com`      |
 | `verifica`     | AC             | REQ            | `verificado_por`    |
-| `contexto`     | AC             | UH, UC         | `contextualiza`     |
-| `decisoes`     | UH, UC, REQ, AC| ADR            | `decide_sobre`      |
+| `contexto`     | AC             | US, UC         | `contextualiza`     |
+| `decisoes`     | US, UC, REQ, AC| ADR            | `decide_sobre`      |
 | `substitui`    | ADR            | ADR            | `substituida_por`   |
 
 **Importante**: chaves de front matter e valores de enum (`status`, `tipo`,
@@ -95,7 +95,7 @@ exemplo de referência.
 
 Opções globais: `--root <dir>` (padrão: procura `docs/` subindo a partir do
 diretório atual), `--formato texto|json` (em `check`, `trace --stdout`,
-`impacto`, `mostrar`), `--sem-cor` (também respeita `NO_COLOR`).
+`impacto`, `mostrar`, `scan`), `--sem-cor` (também respeita `NO_COLOR`).
 
 ### `docsdog init [--forcar] [--exemplo] [--lang pt-br|en-us]`
 
@@ -105,18 +105,18 @@ com `--exemplo`, um domínio de referência completo (recuperação de senha,
 existentes, a menos que `--forcar` seja passado. `--lang` define o idioma da
 prosa gerada (padrão: `idioma` em `docs/.spec.yaml`, senão `pt-br`).
 
-### `docsdog new <uh|uc|req|ac|adr> "<titulo>" [opções]`
+### `docsdog new <us|uc|req|ac|adr> "<titulo>" [opções]`
 
 Calcula o próximo ID livre, gera o slug a partir do título, e cria o arquivo.
 Opções que preenchem relações (`--origem`, `--historias`, `--restringe`,
-`--deriva-de`, `--verifica`, `--contexto`, `--decisoes`, `--substitui`,
-todas aceitando listas separadas por vírgula) são validadas contra os
-artefatos existentes **antes** de o arquivo ser criado — uma referência
-inválida aborta com código 1 e nada é gravado. `--nf <categoria>` marca um
-REQ como `tipo: nao_funcional` com a categoria dada. `--responsavel` usa
-`git config user.name` quando omitido.
+`--deriva-de`, `--depende-de`, `--conflita-com`, `--verifica`, `--contexto`,
+`--decisoes`, `--substitui`, todas aceitando listas separadas por vírgula)
+são validadas contra os artefatos existentes **antes** de o arquivo ser
+criado — uma referência inválida aborta com código 1 e nada é gravado.
+`--nf <categoria>` marca um REQ como `tipo: nao_funcional` com a categoria
+dada. `--responsavel` usa `git config user.name` quando omitido.
 
-### `docsdog next <uh|uc|req|ac|adr>`
+### `docsdog next <us|uc|req|ac|adr>`
 
 Imprime o próximo ID livre para o tipo.
 
@@ -124,7 +124,7 @@ Imprime o próximo ID livre para o tipo.
 
 Executa as regras R1–R14 (§4.2 da especificação): identificação e unicidade
 de ID, referências válidas e do tipo certo, REQ com origem e verificado por
-AC ativo, RNF com categoria/métrica/`restringe` coerentes, UH aprovada
+AC ativo, RNF com categoria/métrica/`restringe` coerentes, US aprovada
 originando REQ, UC com história, nada referenciando um artefato inativo sem
 aviso, RF sem `restringe`/`categoria`, campo desconhecido, ciclos em
 `deriva_de`/`depende_de`/`substitui`, seções obrigatórias do corpo
@@ -137,7 +137,7 @@ demais).
 
 ### `docsdog trace [--stdout] [--verificar]`
 
-Gera `docs/TRACE.md`: a cadeia UH→UC→REQ→AC, uma tabela de requisitos, RNF
+Gera `docs/TRACE.md`: a cadeia US→UC→REQ→AC, uma tabela de requisitos, RNF
 agrupados por categoria, indicadores de cobertura (% de REQ ativos com AC,
 % de AC automatizados, % de REQ por status) e a lista de órfãos (violações
 de R3/R4/R7/R8). Saída determinística: rodar duas vezes sem mudanças não
@@ -177,6 +177,48 @@ Gera os JSON Schemas de cada tipo (derivados de `docsdog-core` via
 `schemars`) em `<dir>/<PREFIXO>.schema.json` — use-os em editores (ex.: a
 extensão YAML do VS Code). Os schemas versionados em `schemas/` devem ser
 regenerados sempre que o modelo mudar; o CI falha se divergirem.
+
+### `docsdog scan <arquivo.json>... [--estrito]`
+
+Cruza um ou mais **scan documents** do CoreSPT (`docsdog-spec/`:
+`scan.schema.json`/`relationship.schema.json`) com os artefatos de
+`docs/`. Um scan document é uma lista de relações
+`source -> predicate -> target` extraídas de código-fonte por uma
+ferramenta externa, por linguagem (ex.: `docsdog-php`); `docsdog scan`
+não varre código-fonte — só consome o JSON já produzido.
+
+Só quatro kinds do namespace `docsdog:` têm equivalente no padrão SDD e
+são cruzados contra `docs/`; os demais (event, rule, api, command,
+query, aggregate, entity, database/table/view/index, queue/topic/
+bucket/lambda, rfc/iso/soc2) e qualquer namespace externo (`jira:`,
+`github:`, etc.) são ignorados sem erro, como a própria especificação
+exige:
+
+| kind CoreSPT  | Tipo SDD |
+|---|---|
+| `usecase`     | `UC`  |
+| `requirement` | `REQ` |
+| `adr`         | `ADR` |
+| `userstory`   | `US`  |
+
+`AC` fica fora deste cruzamento — o vínculo código↔teste de aceite
+continua só por `AC.teste_ref`.
+
+Regras (diagnósticos no mesmo formato de `check`):
+
+- **RC1** (erro): relação malformada, ou `source`/`predicate`/`target`
+  fora do formato do `relationship.schema.json`.
+- **RC2** (erro): `target` em `docsdog:<kind>:<id>` com kind mapeado,
+  mas `id` fora do formato `PREFIXO-NNNN` esperado (ou target
+  incompleto).
+- **RC3** (erro): `id` no formato certo, mas que não existe em `docs/`.
+- **RC4** (aviso): artefato ativo de um dos quatro tipos mapeados sem
+  nenhuma relação de código apontando pra ele **neste conjunto de
+  scans** — passe todos os scan documents do projeto numa única
+  chamada para esse aviso ser significativo.
+
+Códigos de saída: os mesmos de `check` (`0`/`1`/`2`/`3`). `--estrito`
+trata avisos (RC4) como erros.
 
 ## `docs/.spec.yaml` (opcional)
 
@@ -221,11 +263,12 @@ Hooks de `pre-commit` prontos estão em `.pre-commit-hooks.yaml` (`docsdog-check
 
 ## Saída JSON
 
-`--formato json` em `check`, `impacto` e `mostrar` produz JSON estável:
+`--formato json` em `check`, `impacto`, `mostrar` e `scan` produz JSON estável:
 
 - `check`: `{"artefatos": N, "diagnosticos": [{"nivel","regra","arquivo","linha","mensagem","dica"}]}`.
-- `impacto`: `{"id", "direcao": "montante"|"jusante", "artefatos": {"UH": [...], "UC": [...], ...}}`.
+- `impacto`: `{"id", "direcao": "montante"|"jusante", "artefatos": {"US": [...], "UC": [...], ...}}`.
 - `trace --stdout --formato json`: `"<conteudo markdown de TRACE.md como string>"`.
+- `scan`: `{"relacionamentos": N, "diagnosticos": [{"nivel","regra","arquivo","linha","mensagem","dica"}]}`.
 
 ## Desenvolvimento
 

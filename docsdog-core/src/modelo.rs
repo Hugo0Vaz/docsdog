@@ -9,12 +9,12 @@ use serde::Deserialize;
 
 // ── Tipo de artefato ────────────────────────────────────────────────
 
-/// Os cinco tipos de artefato do padrao. UH/UC/REQ/AC vem da SPEC
+/// Os cinco tipos de artefato do padrao. US/UC/REQ/AC vem da SPEC
 /// (ISO/IEC/IEEE 29148); ADR e uma extensao do DocsDog, que pode ser
 /// referenciada por qualquer um dos outros quatro tipos (campo `decisoes`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TipoArtefato {
-    Uh,
+    Us,
     Uc,
     Req,
     Ac,
@@ -23,17 +23,17 @@ pub enum TipoArtefato {
 
 impl TipoArtefato {
     pub const TODOS: [TipoArtefato; 5] = [
-        TipoArtefato::Uh,
+        TipoArtefato::Us,
         TipoArtefato::Uc,
         TipoArtefato::Req,
         TipoArtefato::Ac,
         TipoArtefato::Adr,
     ];
 
-    /// Prefixo do ID (ex.: `UH` em `UH-0001`).
+    /// Prefixo do ID (ex.: `US` em `US-0001`).
     pub fn prefixo(self) -> &'static str {
         match self {
-            TipoArtefato::Uh => "UH",
+            TipoArtefato::Us => "US",
             TipoArtefato::Uc => "UC",
             TipoArtefato::Req => "REQ",
             TipoArtefato::Ac => "AC",
@@ -41,10 +41,10 @@ impl TipoArtefato {
         }
     }
 
-    /// Nome da pasta sob `docs/` (ex.: `uh/`).
+    /// Nome da pasta sob `docs/` (ex.: `us/`).
     pub fn pasta(self) -> &'static str {
         match self {
-            TipoArtefato::Uh => "uh",
+            TipoArtefato::Us => "us",
             TipoArtefato::Uc => "uc",
             TipoArtefato::Req => "reqs",
             TipoArtefato::Ac => "ac",
@@ -55,7 +55,7 @@ impl TipoArtefato {
     /// Token usado em `docsdog new <tipo>` / `docsdog next <tipo>`.
     pub fn token_cli(self) -> &'static str {
         match self {
-            TipoArtefato::Uh => "uh",
+            TipoArtefato::Us => "us",
             TipoArtefato::Uc => "uc",
             TipoArtefato::Req => "req",
             TipoArtefato::Ac => "ac",
@@ -272,7 +272,7 @@ pub struct Atores {
 
 #[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub struct UhFrontMatter {
+pub struct UsFrontMatter {
     pub id: String,
     pub titulo: String,
     pub status: Status,
@@ -397,7 +397,7 @@ pub struct AdrFrontMatter {
 
 #[derive(Debug, Clone)]
 pub enum FrontMatter {
-    Uh(UhFrontMatter),
+    Us(UsFrontMatter),
     Uc(UcFrontMatter),
     Req(ReqFrontMatter),
     Ac(AcFrontMatter),
@@ -407,7 +407,7 @@ pub enum FrontMatter {
 impl FrontMatter {
     pub fn tipo(&self) -> TipoArtefato {
         match self {
-            FrontMatter::Uh(_) => TipoArtefato::Uh,
+            FrontMatter::Us(_) => TipoArtefato::Us,
             FrontMatter::Uc(_) => TipoArtefato::Uc,
             FrontMatter::Req(_) => TipoArtefato::Req,
             FrontMatter::Ac(_) => TipoArtefato::Ac,
@@ -417,7 +417,7 @@ impl FrontMatter {
 
     pub fn id(&self) -> &str {
         match self {
-            FrontMatter::Uh(f) => &f.id,
+            FrontMatter::Us(f) => &f.id,
             FrontMatter::Uc(f) => &f.id,
             FrontMatter::Req(f) => &f.id,
             FrontMatter::Ac(f) => &f.id,
@@ -427,7 +427,7 @@ impl FrontMatter {
 
     pub fn titulo(&self) -> &str {
         match self {
-            FrontMatter::Uh(f) => &f.titulo,
+            FrontMatter::Us(f) => &f.titulo,
             FrontMatter::Uc(f) => &f.titulo,
             FrontMatter::Req(f) => &f.titulo,
             FrontMatter::Ac(f) => &f.titulo,
@@ -437,7 +437,7 @@ impl FrontMatter {
 
     pub fn status(&self) -> Status {
         match self {
-            FrontMatter::Uh(f) => f.status,
+            FrontMatter::Us(f) => f.status,
             FrontMatter::Uc(f) => f.status,
             FrontMatter::Req(f) => f.status,
             FrontMatter::Ac(f) => f.status,
@@ -447,7 +447,7 @@ impl FrontMatter {
 
     pub fn versao(&self) -> u32 {
         match self {
-            FrontMatter::Uh(f) => f.versao,
+            FrontMatter::Us(f) => f.versao,
             FrontMatter::Uc(f) => f.versao,
             FrontMatter::Req(f) => f.versao,
             FrontMatter::Ac(f) => f.versao,
@@ -464,7 +464,7 @@ impl FrontMatter {
         }
 
         match self {
-            FrontMatter::Uh(f) => vec![("decisoes", refs(&f.decisoes))],
+            FrontMatter::Us(f) => vec![("decisoes", refs(&f.decisoes))],
             FrontMatter::Uc(f) => vec![
                 ("historias", refs(&f.historias)),
                 ("decisoes", refs(&f.decisoes)),
@@ -508,7 +508,7 @@ pub struct RelacaoDef {
 pub const RELACOES: &[RelacaoDef] = &[
     RelacaoDef {
         campo: "historias",
-        destinos: &[TipoArtefato::Uh],
+        destinos: &[TipoArtefato::Us],
         minimo: 1,
         maximo: None,
         inverso: "detalhada_por",
@@ -517,7 +517,7 @@ pub const RELACOES: &[RelacaoDef] = &[
     },
     RelacaoDef {
         campo: "origem",
-        destinos: &[TipoArtefato::Uh, TipoArtefato::Uc],
+        destinos: &[TipoArtefato::Us, TipoArtefato::Uc],
         minimo: 1,
         maximo: None,
         inverso: "origina",
@@ -571,14 +571,14 @@ pub const RELACOES: &[RelacaoDef] = &[
     },
     RelacaoDef {
         campo: "contexto",
-        destinos: &[TipoArtefato::Uh, TipoArtefato::Uc],
+        destinos: &[TipoArtefato::Us, TipoArtefato::Uc],
         minimo: 0,
         maximo: Some(1),
         inverso: "contextualiza",
         verifica_ciclo: false,
         simetrica: false,
     },
-    // Extensao DocsDog: ADR pode ser referenciada por qualquer UH/UC/REQ/AC.
+    // Extensao DocsDog: ADR pode ser referenciada por qualquer US/UC/REQ/AC.
     RelacaoDef {
         campo: "decisoes",
         destinos: &[TipoArtefato::Adr],
@@ -608,7 +608,7 @@ pub fn relacao_por_campo(campo: &str) -> Option<&'static RelacaoDef> {
 /// detectar campo desconhecido — R10, aviso).
 pub fn campos_conhecidos(tipo: TipoArtefato) -> &'static [&'static str] {
     match tipo {
-        TipoArtefato::Uh => &[
+        TipoArtefato::Us => &[
             "id",
             "titulo",
             "status",
@@ -689,7 +689,7 @@ pub fn campos_conhecidos(tipo: TipoArtefato) -> &'static [&'static str] {
 /// (T-15, `docsdog schema`).
 pub fn schema_para(tipo: TipoArtefato) -> schemars::Schema {
     match tipo {
-        TipoArtefato::Uh => schemars::schema_for!(UhFrontMatter),
+        TipoArtefato::Us => schemars::schema_for!(UsFrontMatter),
         TipoArtefato::Uc => schemars::schema_for!(UcFrontMatter),
         TipoArtefato::Req => schemars::schema_for!(ReqFrontMatter),
         TipoArtefato::Ac => schemars::schema_for!(AcFrontMatter),
@@ -800,8 +800,8 @@ mod testes_schema {
     use super::*;
 
     #[test]
-    fn schema_uh_tem_campos_obrigatorios() {
-        let schema = schema_para(TipoArtefato::Uh);
+    fn schema_us_tem_campos_obrigatorios() {
+        let schema = schema_para(TipoArtefato::Us);
         let json = serde_json::to_string(&schema).unwrap();
         assert!(json.contains("\"id\""));
         assert!(json.contains("\"titulo\""));

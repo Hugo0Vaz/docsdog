@@ -13,7 +13,7 @@ tipo: funcional # funcional | nao_funcional
 # categoria: "" # obrigatoria se tipo: nao_funcional (ver §3.6); null/omitida se funcional
 # subtipo: "" # ex.: externa | interna, para categoria interface (opcional)
 # escopo: local # local | global — obrigatorio se nao_funcional (padrao: local)
-origem: [] # IDs de UH/UC (1..n) — de onde este requisito vem
+origem: [] # IDs de US/UC (1..n) — de onde este requisito vem
 # deriva_de: [] # IDs de REQ (opcional)
 # restringe: [] # IDs de REQ/UC — obrigatorio para RNF de escopo local
 # depende_de: [] # IDs de REQ (opcional)

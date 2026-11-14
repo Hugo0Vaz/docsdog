@@ -10,7 +10,19 @@ DocsDog is based on:
 - A modified specification of [Mardown SRS-Template](https://github.com/jam01/SRS-Template).
 - A modified specification of [Mardown Architechtural Decision Records](https://github.com/adr/madr).
 - DocsDog CoreSPT specification: [DocsDog SPT Specification](./docsdog-spec/specification.md).
-- DocsDog CLI, that provides the linking between docs and artifacts and also checks.
+- DocsDog CLI, a separate spec-driven documentation tool.
+
+> **Note:** CoreSPT and the CLI are two independent projects sharing the
+> DocsDog name, now bridged by `docsdog scan`. CoreSPT is a specification
+> only (its reference implementation is the external
+> [docsdog-php](https://github.com/Hugo0Vaz/docsdog-php) repo, or any other
+> per-language extractor that produces a CoreSPT scan document); the CLI
+> implements a separate artifact model (US/UC/REQ/AC/ADR) in
+> `docsdog-core`/`docsdog-cli`. `docsdog scan <scan.json>...` consumes scan
+> documents and cross-references `docsdog:<kind>:<id>` targets against the
+> artifacts in `docs/` — see `docsdog-cli/README.md` for the kind-to-type
+> mapping (Acceptance Criteria are intentionally out of scope; that
+> traceability stays on `AC.teste_ref`).
 
 # DocsDog CoreSPT
 
@@ -33,7 +45,7 @@ system should work, contributors are free to implement the models in any languag
 
 The DocsDog CLI (`docsdog`) scaffolds, validates and traces the DocsDog
 documentation standard: a spec-driven set of Markdown artifacts (User
-Histories, Use Cases, Requirements, Acceptance Criteria and Architecture
+Stories, Use Cases, Requirements, Acceptance Criteria and Architecture
 Decision Records) with YAML front matter, automatically checked and
 cross-referenced.
 

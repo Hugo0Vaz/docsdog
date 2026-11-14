@@ -17,7 +17,7 @@ responsavel: "{{responsavel}}"
 ## Contexto e Declaracao do Problema
 
 {Descreva o contexto e o problema — em formato livre ou como uma pergunta. Torne o
-escopo da decisao explicito, apontando os artefatos (UH/UC/REQ/AC) que ela afeta no
+escopo da decisao explicito, apontando os artefatos (US/UC/REQ/AC) que ela afeta no
 campo `decisoes` de cada um.}
 
 <!-- Opcional. -->

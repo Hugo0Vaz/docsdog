@@ -8,7 +8,7 @@ verificacao: analise
 tipo: nao_funcional
 categoria: desempenho
 escopo: local
-origem: [UH-0001]
+origem: [US-0001]
 restringe: [REQ-0001]
 metrica:
   medida: "time between the request and the hand-off to the e-mail provider"

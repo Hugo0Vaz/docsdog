@@ -5,7 +5,7 @@ status: aprovado
 versao: 1
 responsavel: "Equipe de Produto"
 tipo: funcional
-origem: [UC-0001, UH-0001]
+origem: [UC-0001, US-0001]
 ---
 
 # REQ-0001 — Enviar link de redefinicao

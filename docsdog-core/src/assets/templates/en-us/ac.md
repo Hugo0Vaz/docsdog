@@ -7,7 +7,7 @@ responsavel: "{{responsavel}}"
 # verificacao: teste # teste(test) | demonstracao(demonstration) | inspecao(inspection) | analise(analysis) (optional)
 # tags: [] # list of strings (optional)
 verifica: [] # REQ IDs (1..n) — the requirement(s) this criterion verifies
-# contexto: "" # a UH or UC ID (optional)
+# contexto: "" # a US or UC ID (optional)
 automatizado: false
 # teste_ref: "" # test path or ID — required if automatizado: true
 ---

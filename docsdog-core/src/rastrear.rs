@@ -192,31 +192,31 @@ mod testes {
             .collect()
     }
 
-    const UH: &str =
-        "---\nid: UH-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\n---\ncorpo\n";
-    const UC: &str = "---\nid: UC-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\natores:\n  primario: U\nhistorias: [UH-0001]\n---\ncorpo\n";
+    const US: &str =
+        "---\nid: US-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\n---\ncorpo\n";
+    const UC: &str = "---\nid: UC-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\natores:\n  primario: U\nhistorias: [US-0001]\n---\ncorpo\n";
     const REQ: &str = "---\nid: REQ-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [UC-0001]\n---\ncorpo\n";
     const AC: &str = "---\nid: AC-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: F\nverifica: [REQ-0001]\n---\ncorpo\n";
 
     #[test]
-    fn fecho_jusante_de_uh_alcanca_uc_req_e_ac() {
+    fn fecho_jusante_de_us_alcanca_uc_req_e_ac() {
         let dir = carregar_fixture(&[
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("uc/UC-0001.md", UC),
             ("reqs/REQ-0001.md", REQ),
             ("ac/AC-0001.md", AC),
         ]);
         let docs = docs_de(&dir);
         let indice = IndiceRelacoes::construir(&docs);
-        let mut jusante = indice.fecho_jusante("UH-0001");
+        let mut jusante = indice.fecho_jusante("US-0001");
         jusante.sort();
         assert_eq!(jusante, vec!["AC-0001", "REQ-0001", "UC-0001"]);
     }
 
     #[test]
-    fn fecho_montante_de_ac_alcanca_req_uc_e_uh() {
+    fn fecho_montante_de_ac_alcanca_req_uc_e_us() {
         let dir = carregar_fixture(&[
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("uc/UC-0001.md", UC),
             ("reqs/REQ-0001.md", REQ),
             ("ac/AC-0001.md", AC),
@@ -225,13 +225,13 @@ mod testes {
         let indice = IndiceRelacoes::construir(&docs);
         let mut montante = indice.fecho_montante("AC-0001");
         montante.sort();
-        assert_eq!(montante, vec!["REQ-0001", "UC-0001", "UH-0001"]);
+        assert_eq!(montante, vec!["REQ-0001", "UC-0001", "US-0001"]);
     }
 
     #[test]
     fn entrada_calcula_inverso_origina() {
         let dir = carregar_fixture(&[
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("uc/UC-0001.md", UC),
             ("reqs/REQ-0001.md", REQ),
         ]);
@@ -247,10 +247,10 @@ mod testes {
 
     #[test]
     fn ciclo_em_deriva_de_e_detectado() {
-        let req_a = "---\nid: REQ-0001\ntitulo: A\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [UH-0001]\nderiva_de: [REQ-0002]\n---\ncorpo\n";
-        let req_b = "---\nid: REQ-0002\ntitulo: B\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [UH-0001]\nderiva_de: [REQ-0001]\n---\ncorpo\n";
+        let req_a = "---\nid: REQ-0001\ntitulo: A\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [US-0001]\nderiva_de: [REQ-0002]\n---\ncorpo\n";
+        let req_b = "---\nid: REQ-0002\ntitulo: B\nstatus: aprovado\nversao: 1\nresponsavel: F\ntipo: funcional\norigem: [US-0001]\nderiva_de: [REQ-0001]\n---\ncorpo\n";
         let dir = carregar_fixture(&[
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("reqs/REQ-0001.md", req_a),
             ("reqs/REQ-0002.md", req_b),
         ]);
@@ -263,7 +263,7 @@ mod testes {
     #[test]
     fn sem_ciclo_quando_grafo_e_aciclico() {
         let dir = carregar_fixture(&[
-            ("uh/UH-0001.md", UH),
+            ("us/US-0001.md", US),
             ("uc/UC-0001.md", UC),
             ("reqs/REQ-0001.md", REQ),
         ]);

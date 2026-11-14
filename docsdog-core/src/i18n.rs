@@ -32,12 +32,12 @@ impl Idioma {
 /// corpo gerado por `new`.
 pub fn template(idioma: Idioma, tipo: TipoArtefato) -> &'static str {
     match (idioma, tipo) {
-        (Idioma::PtBr, TipoArtefato::Uh) => include_str!("assets/templates/pt-br/uh.md"),
+        (Idioma::PtBr, TipoArtefato::Us) => include_str!("assets/templates/pt-br/us.md"),
         (Idioma::PtBr, TipoArtefato::Uc) => include_str!("assets/templates/pt-br/uc.md"),
         (Idioma::PtBr, TipoArtefato::Req) => include_str!("assets/templates/pt-br/req.md"),
         (Idioma::PtBr, TipoArtefato::Ac) => include_str!("assets/templates/pt-br/ac.md"),
         (Idioma::PtBr, TipoArtefato::Adr) => include_str!("assets/templates/pt-br/adr.md"),
-        (Idioma::EnUs, TipoArtefato::Uh) => include_str!("assets/templates/en-us/uh.md"),
+        (Idioma::EnUs, TipoArtefato::Us) => include_str!("assets/templates/en-us/us.md"),
         (Idioma::EnUs, TipoArtefato::Uc) => include_str!("assets/templates/en-us/uc.md"),
         (Idioma::EnUs, TipoArtefato::Req) => include_str!("assets/templates/en-us/req.md"),
         (Idioma::EnUs, TipoArtefato::Ac) => include_str!("assets/templates/en-us/ac.md"),
@@ -72,8 +72,8 @@ pub fn arquivos_exemplo(idioma: Idioma) -> &'static [(&'static str, &'static str
     match idioma {
         Idioma::PtBr => &[
             (
-                "uh/UH-0001-recuperar-acesso.md",
-                include_str!("assets/exemplo/pt-br/uh/UH-0001-recuperar-acesso.md"),
+                "us/US-0001-recuperar-acesso.md",
+                include_str!("assets/exemplo/pt-br/us/US-0001-recuperar-acesso.md"),
             ),
             (
                 "uc/UC-0001-redefinir-senha-por-email.md",
@@ -126,8 +126,8 @@ pub fn arquivos_exemplo(idioma: Idioma) -> &'static [(&'static str, &'static str
         ],
         Idioma::EnUs => &[
             (
-                "uh/UH-0001-recover-access.md",
-                include_str!("assets/exemplo/en-us/uh/UH-0001-recover-access.md"),
+                "us/US-0001-recover-access.md",
+                include_str!("assets/exemplo/en-us/us/US-0001-recover-access.md"),
             ),
             (
                 "uc/UC-0001-reset-password-by-email.md",
@@ -196,7 +196,7 @@ mod testes {
 
     #[test]
     fn corpo_template_nao_contem_a_cerca_de_front_matter() {
-        let corpo = corpo_template(Idioma::PtBr, TipoArtefato::Uh);
+        let corpo = corpo_template(Idioma::PtBr, TipoArtefato::Us);
         assert!(!corpo.starts_with("---"));
         assert!(corpo.starts_with('#'));
     }

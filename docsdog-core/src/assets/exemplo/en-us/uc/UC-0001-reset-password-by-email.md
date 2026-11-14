@@ -6,7 +6,7 @@ versao: 1
 responsavel: "Product Team"
 atores:
   primario: "User"
-historias: [UH-0001]
+historias: [US-0001]
 decisoes: [ADR-0001]
 ---
 

@@ -6,7 +6,7 @@ versao: 1
 responsavel: "Equipe de Produto"
 atores:
   primario: "Usuario"
-historias: [UH-0001]
+historias: [US-0001]
 decisoes: [ADR-0001]
 ---
 

@@ -1,4 +1,4 @@
-//! Regras de consistencia R1-R8 (§4.2). R9-R14 entram no M4.
+//! Regras de consistencia R1-R14 (§4.2).
 
 use std::collections::HashMap;
 
@@ -34,7 +34,7 @@ impl ConfiguracaoValidacao {
 
 fn regex_id() -> &'static Regex {
     static CELULA: OnceLock<Regex> = OnceLock::new();
-    CELULA.get_or_init(|| Regex::new(r"^(UH|UC|REQ|AC|ADR)-\d{4}$").unwrap())
+    CELULA.get_or_init(|| Regex::new(r"^(US|UC|REQ|AC|ADR)-\d{4}$").unwrap())
 }
 
 fn erro(
@@ -84,7 +84,7 @@ pub fn validar(docs: &[Documento], config: &ConfiguracaoValidacao) -> Vec<Diagno
     diagnosticos.extend(r4_req_verificado_por_ac(docs));
     diagnosticos.extend(r5_rnf_categoria_metrica(docs, config));
     diagnosticos.extend(r6_rnf_escopo_restringe(docs));
-    diagnosticos.extend(r7_uh_aprovado_origina(docs, &indice));
+    diagnosticos.extend(r7_us_aprovado_origina(docs, &indice));
     diagnosticos.extend(r8_uc_tem_historias(docs));
     diagnosticos.extend(r9_ativo_referencia_inativo(docs, &indice));
     diagnosticos.extend(r10_restringe_categoria_campo_desconhecido(docs));
@@ -129,9 +129,9 @@ fn r1_identificacao(docs: &[Documento]) -> Vec<Diagnostico> {
                 "R1",
                 doc,
                 doc.linha_de("id"),
-                format!("id '{id}' nao bate com o formato esperado (ex.: UH-0001)"),
+                format!("id '{id}' nao bate com o formato esperado (ex.: US-0001)"),
                 Some(
-                    "Use o formato PREFIXO-NNNN, com o prefixo do tipo (UH, UC, REQ, AC, ADR)."
+                    "Use o formato PREFIXO-NNNN, com o prefixo do tipo (US, UC, REQ, AC, ADR)."
                         .into(),
                 ),
             ));
@@ -261,7 +261,7 @@ fn r3_req_tem_origem(docs: &[Documento]) -> Vec<Diagnostico> {
                 doc,
                 doc.linha_de("origem"),
                 "REQ sem nenhuma 'origem' declarada".into(),
-                Some("Todo requisito precisa originar de pelo menos uma UH ou UC (§5.2.6).".into()),
+                Some("Todo requisito precisa originar de pelo menos uma US ou UC (§5.2.6).".into()),
             )),
             _ => None,
         })
@@ -386,25 +386,25 @@ fn r6_rnf_escopo_restringe(docs: &[Documento]) -> Vec<Diagnostico> {
     diagnosticos
 }
 
-// ── R7: UH aprovado/implementado/verificado origina >=1 REQ ──────────
+// ── R7: US aprovado/implementado/verificado origina >=1 REQ ──────────
 
-fn r7_uh_aprovado_origina(
+fn r7_us_aprovado_origina(
     docs: &[Documento],
     indice: &HashMap<&str, &Documento>,
 ) -> Vec<Diagnostico> {
-    let req_origina_diretamente = |uh_id: &str| {
+    let req_origina_diretamente = |us_id: &str| {
         docs.iter().any(|doc| match &doc.front_matter {
-            FrontMatter::Req(req) => req.origem.iter().any(|o| o == uh_id),
+            FrontMatter::Req(req) => req.origem.iter().any(|o| o == us_id),
             _ => false,
         })
     };
-    let req_origina_via_uc = |uh_id: &str| {
+    let req_origina_via_uc = |us_id: &str| {
         docs.iter().any(|doc| match &doc.front_matter {
             FrontMatter::Req(req) => req.origem.iter().any(|origem_id| {
                 indice
                     .get(origem_id.as_str())
                     .map(|alvo| match &alvo.front_matter {
-                        FrontMatter::Uc(uc) => uc.historias.iter().any(|h| h == uh_id),
+                        FrontMatter::Uc(uc) => uc.historias.iter().any(|h| h == us_id),
                         _ => false,
                     })
                     .unwrap_or(false)
@@ -415,7 +415,7 @@ fn r7_uh_aprovado_origina(
 
     docs.iter()
         .filter_map(|doc| {
-            let FrontMatter::Uh(_) = &doc.front_matter else { return None };
+            let FrontMatter::Us(_) = &doc.front_matter else { return None };
             let elegivel = matches!(
                 doc.front_matter.status(),
                 Status::Aprovado | Status::Implementado | Status::Verificado
@@ -431,8 +431,8 @@ fn r7_uh_aprovado_origina(
                     "R7",
                     doc,
                     None,
-                    format!("UH com status '{}' nao origina nenhum REQ (direto ou via UC)", doc.front_matter.status().como_str()),
-                    Some("Crie um REQ com 'origem' apontando para esta UH, ou para uma UC derivada dela.".into()),
+                    format!("US com status '{}' nao origina nenhum REQ (direto ou via UC)", doc.front_matter.status().como_str()),
+                    Some("Crie um REQ com 'origem' apontando para esta US, ou para uma UC derivada dela.".into()),
                 ))
             }
         })
@@ -449,7 +449,7 @@ fn r8_uc_tem_historias(docs: &[Documento]) -> Vec<Diagnostico> {
                 doc,
                 doc.linha_de("historias"),
                 "UC sem nenhuma 'historias' declarada".into(),
-                Some("Todo caso de uso precisa referenciar ao menos uma UH (§5.2.6).".into()),
+                Some("Todo caso de uso precisa referenciar ao menos uma US (§5.2.6).".into()),
             )),
             _ => None,
         })
@@ -569,7 +569,7 @@ struct SecoesEsperadas {
 
 fn secoes_esperadas(tipo: TipoArtefato) -> SecoesEsperadas {
     match tipo {
-        TipoArtefato::Uh => SecoesEsperadas {
+        TipoArtefato::Us => SecoesEsperadas {
             pt: &["**Como**", "**Quero**", "**Para**", "## Contexto"],
             en: &["**As a**", "**I want**", "**So that**", "## Context"],
         },
@@ -771,14 +771,14 @@ mod testes_integracao {
 
     const UH_0001: &str = "\
 ---
-id: UH-0001
+id: US-0001
 titulo: Recuperar acesso apos esquecer a senha
 status: aprovado
 versao: 1
 responsavel: Fulano
 ---
 
-# UH-0001 — Recuperar acesso apos esquecer a senha
+# US-0001 — Recuperar acesso apos esquecer a senha
 
 **Como** usuario cadastrado
 **Quero** redefinir minha senha
@@ -797,7 +797,7 @@ versao: 1
 responsavel: Fulano
 atores:
   primario: Usuario
-historias: [UH-0001]
+historias: [US-0001]
 ---
 
 # UC-0001 — Redefinir senha por e-mail
@@ -824,7 +824,7 @@ status: aprovado
 versao: 1
 responsavel: Fulano
 tipo: funcional
-origem: [UH-0001, UC-0001]
+origem: [US-0001, UC-0001]
 ---
 
 # REQ-0001 — Enviar link de redefinicao
@@ -904,7 +904,7 @@ Entao o sistema recusa o link
 
     fn conjunto_valido() -> Vec<(&'static str, &'static str)> {
         vec![
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             ("uc/UC-0001.md", UC_0001),
             ("reqs/REQ-0001.md", REQ_0001),
             ("reqs/REQ-0003.md", REQ_0003_RNF),
@@ -988,13 +988,13 @@ Entao o sistema recusa o link
     }
 
     #[test]
-    fn ca06_uh_aprovado_sem_req_e_uc_sem_historias() {
-        let uh_orfao = UH_0001.replace("id: UH-0001", "id: UH-0002");
+    fn ca06_us_aprovado_sem_req_e_uc_sem_historias() {
+        let us_orfao = UH_0001.replace("id: US-0001", "id: US-0002");
         let uc_sem_historias = UC_0001
             .replace("id: UC-0001", "id: UC-0002")
-            .replace("historias: [UH-0001]", "historias: []");
+            .replace("historias: [US-0001]", "historias: []");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0002.md", Box::leak(uh_orfao.into_boxed_str())),
+            ("us/US-0002.md", Box::leak(us_orfao.into_boxed_str())),
             (
                 "uc/UC-0002.md",
                 Box::leak(uc_sem_historias.into_boxed_str()),
@@ -1006,19 +1006,19 @@ Entao o sistema recusa o link
 
     #[test]
     fn id_fora_do_formato_dispara_r1() {
-        let uh_invalido = UH_0001.replace("id: UH-0001", "id: UH-1");
+        let us_invalido = UH_0001.replace("id: US-0001", "id: US-1");
         let diagnosticos =
-            validar_fixture(&[("uh/UH-0001.md", Box::leak(uh_invalido.into_boxed_str()))]);
+            validar_fixture(&[("us/US-0001.md", Box::leak(us_invalido.into_boxed_str()))]);
         assert!(tem_regra(&diagnosticos, "R1"));
     }
 
     #[test]
     fn referencia_tipo_nao_permitido_dispara_r2() {
-        // `historias` so aceita UH; apontar para um REQ deve falhar.
+        // `historias` so aceita US; apontar para um REQ deve falhar.
         let uc_com_historia_invalida =
-            UC_0001.replace("historias: [UH-0001]", "historias: [REQ-0001]");
+            UC_0001.replace("historias: [US-0001]", "historias: [REQ-0001]");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             (
                 "uc/UC-0001.md",
                 Box::leak(uc_com_historia_invalida.into_boxed_str()),
@@ -1030,9 +1030,9 @@ Entao o sistema recusa o link
 
     #[test]
     fn r9_artefato_ativo_referenciando_inativo() {
-        let uh_rejeitado = UH_0001.replace("status: aprovado", "status: rejeitado");
+        let us_rejeitado = UH_0001.replace("status: aprovado", "status: rejeitado");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", Box::leak(uh_rejeitado.into_boxed_str())),
+            ("us/US-0001.md", Box::leak(us_rejeitado.into_boxed_str())),
             ("uc/UC-0001.md", UC_0001),
         ]);
         assert!(tem_regra(&diagnosticos, "R9"));
@@ -1041,11 +1041,11 @@ Entao o sistema recusa o link
     #[test]
     fn r10_rf_com_restringe_e_categoria() {
         let rf_invalido = REQ_0001.replace(
-            "origem: [UH-0001, UC-0001]",
-            "origem: [UH-0001, UC-0001]\nrestringe: [REQ-0003]\ncategoria: seguranca",
+            "origem: [US-0001, UC-0001]",
+            "origem: [US-0001, UC-0001]\nrestringe: [REQ-0003]\ncategoria: seguranca",
         );
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             ("uc/UC-0001.md", UC_0001),
             ("reqs/REQ-0001.md", Box::leak(rf_invalido.into_boxed_str())),
             ("reqs/REQ-0003.md", REQ_0003_RNF),
@@ -1066,11 +1066,11 @@ Entao o sistema recusa o link
 
     #[test]
     fn r10_campo_desconhecido_vira_aviso() {
-        let uh_com_campo_extra =
+        let us_com_campo_extra =
             UH_0001.replace("responsavel: Fulano", "responsavel: Fulano\ncampo_x: 1");
         let diagnosticos = validar_fixture(&[(
-            "uh/UH-0001.md",
-            Box::leak(uh_com_campo_extra.into_boxed_str()),
+            "us/US-0001.md",
+            Box::leak(us_com_campo_extra.into_boxed_str()),
         )]);
         assert!(diagnosticos.iter().any(|d| d.regra == "R10"
             && d.nivel == Nivel::Aviso
@@ -1080,15 +1080,15 @@ Entao o sistema recusa o link
     #[test]
     fn r11_detecta_ciclo_em_deriva_de() {
         let req_a = REQ_0001.replace(
-            "origem: [UH-0001, UC-0001]",
-            "origem: [UH-0001]\nderiva_de: [REQ-0002]",
+            "origem: [US-0001, UC-0001]",
+            "origem: [US-0001]\nderiva_de: [REQ-0002]",
         );
         let req_b = REQ_0001.replace("id: REQ-0001", "id: REQ-0002").replace(
-            "origem: [UH-0001, UC-0001]",
-            "origem: [UH-0001]\nderiva_de: [REQ-0001]",
+            "origem: [US-0001, UC-0001]",
+            "origem: [US-0001]\nderiva_de: [REQ-0001]",
         );
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             ("reqs/REQ-0001.md", Box::leak(req_a.into_boxed_str())),
             ("reqs/REQ-0002.md", Box::leak(req_b.into_boxed_str())),
         ]);
@@ -1096,13 +1096,13 @@ Entao o sistema recusa o link
     }
 
     #[test]
-    fn r12_uh_sem_secao_contexto_da_erro() {
-        let uh_sem_contexto = UH_0001.replace("## Contexto\n", "").replace(
+    fn r12_us_sem_secao_contexto_da_erro() {
+        let us_sem_contexto = UH_0001.replace("## Contexto\n", "").replace(
             "Usuarios esquecem a senha e precisam de um caminho de autoatendimento.\n",
             "",
         );
         let diagnosticos =
-            validar_fixture(&[("uh/UH-0001.md", Box::leak(uh_sem_contexto.into_boxed_str()))]);
+            validar_fixture(&[("us/US-0001.md", Box::leak(us_sem_contexto.into_boxed_str()))]);
         assert!(tem_regra(&diagnosticos, "R12"));
     }
 
@@ -1110,7 +1110,7 @@ Entao o sistema recusa o link
     fn r12_ac_sem_gherkin_completo_da_erro() {
         let ac_sem_entao = AC_0001.replace("Entao o sistema envia um link de redefinicao\n", "");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             ("uc/UC-0001.md", UC_0001),
             ("reqs/REQ-0001.md", REQ_0001),
             ("ac/AC-0001.md", Box::leak(ac_sem_entao.into_boxed_str())),
@@ -1122,7 +1122,7 @@ Entao o sistema recusa o link
     fn r13_req_verificado_com_ac_nao_verificado() {
         let req_verificado = REQ_0001.replace("status: aprovado", "status: verificado");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", UH_0001),
+            ("us/US-0001.md", UH_0001),
             ("uc/UC-0001.md", UC_0001),
             (
                 "reqs/REQ-0001.md",
@@ -1135,10 +1135,10 @@ Entao o sistema recusa o link
 
     #[test]
     fn r14_status_adiantado_em_relacao_a_origem() {
-        let uh_rascunho = UH_0001.replace("status: aprovado", "status: rascunho");
+        let us_rascunho = UH_0001.replace("status: aprovado", "status: rascunho");
         let uc_implementado = UC_0001.replace("status: aprovado", "status: implementado");
         let diagnosticos = validar_fixture(&[
-            ("uh/UH-0001.md", Box::leak(uh_rascunho.into_boxed_str())),
+            ("us/US-0001.md", Box::leak(us_rascunho.into_boxed_str())),
             ("uc/UC-0001.md", Box::leak(uc_implementado.into_boxed_str())),
         ]);
         assert!(tem_regra(&diagnosticos, "R14"));

@@ -7,7 +7,7 @@ entre si, antes (ou junto) da implementacao. Baseado na ISO/IEC/IEEE 29148:2018.
 
 | Pasta   | Prefixo | Artefato            |
 |---------|---------|----------------------|
-| `uh/`   | UH      | Historia de usuario |
+| `us/`   | US      | Historia de usuario |
 | `uc/`   | UC      | Caso de uso          |
 | `reqs/` | REQ     | Requisito (RF ou RNF) |
 | `ac/`   | AC      | Criterio de aceite   |
@@ -23,19 +23,19 @@ do arquivo. IDs nunca sao reutilizados nem renumerados — um artefato descartad
 Cada relacao e declarada uma unica vez, no artefato mais concreto, apontando para o
 mais abstrato; o inverso e sempre calculado (nunca escrito a mao):
 
-- UC `historias` → UH
-- REQ `origem` → UH/UC
+- UC `historias` → US
+- REQ `origem` → US/UC
 - REQ `deriva_de` / `depende_de` / `conflita_com` → REQ
 - REQ (RNF) `restringe` → REQ/UC
 - AC `verifica` → REQ
-- AC `contexto` → UH/UC
-- UH/UC/REQ/AC `decisoes` → ADR (extensao DocsDog: qualquer artefato pode referenciar a
+- AC `contexto` → US/UC
+- US/UC/REQ/AC `decisoes` → ADR (extensao DocsDog: qualquer artefato pode referenciar a
   decisao que o afeta)
 - ADR `substitui` → ADR
 
 ## Fluxo de trabalho
 
-1. `docsdog new uh "titulo"` → `docsdog new uc "titulo" --historias UH-0001` →
+1. `docsdog new us "titulo"` → `docsdog new uc "titulo" --historias US-0001` →
    `docsdog new req "titulo" --origem UC-0001` → `docsdog new ac "titulo" --verifica REQ-0001`.
 2. `docsdog check --estrito` antes de commitar.
 3. `docsdog trace` para atualizar `docs/TRACE.md` (nunca editado a mao).
@@ -46,7 +46,7 @@ mais abstrato; o inverso e sempre calculado (nunca escrito a mao):
 
 `docsdog check` aplica as regras R1-R14 (IDs validos e unicos, referencias existentes
 e do tipo certo, REQ com origem e verificado por AC ativo, RNF com categoria/metrica/
-restringe coerentes, UH aprovada originando REQ, UC com historia, ciclos, secoes
+restringe coerentes, US aprovada originando REQ, UC com historia, ciclos, secoes
 obrigatorias, status consistente entre artefatos relacionados). `docsdog lint` revisa a
 redacao dos requisitos (termos vagos, verbo normativo, singularidade).
 

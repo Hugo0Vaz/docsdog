@@ -44,7 +44,7 @@ pub fn maior_numero_usado(raiz_docs: &Path, tipo: TipoArtefato) -> u32 {
     maior
 }
 
-/// Proximo ID livre para `tipo` (ex.: `UH-0007`).
+/// Proximo ID livre para `tipo` (ex.: `US-0007`).
 pub fn proximo_id(raiz_docs: &Path, tipo: TipoArtefato) -> String {
     let numero = maior_numero_usado(raiz_docs, tipo) + 1;
     format!("{}-{:04}", tipo.prefixo(), numero)
@@ -133,6 +133,7 @@ pub struct OpcoesNovo {
     pub restringe: Vec<String>,
     pub deriva_de: Vec<String>,
     pub depende_de: Vec<String>,
+    pub conflita_com: Vec<String>,
     pub verifica: Vec<String>,
     pub contexto: Option<String>,
     pub decisoes: Vec<String>,
@@ -152,6 +153,7 @@ impl OpcoesNovo {
             ("restringe", &self.restringe),
             ("deriva_de", &self.deriva_de),
             ("depende_de", &self.depende_de),
+            ("conflita_com", &self.conflita_com),
             ("verifica", &self.verifica),
             ("decisoes", &self.decisoes),
             ("substitui", &self.substitui),
@@ -221,7 +223,7 @@ fn montar_front_matter(
     ];
 
     match tipo {
-        TipoArtefato::Uh => {
+        TipoArtefato::Us => {
             if !opcoes.decisoes.is_empty() {
                 linhas.push(format!("decisoes: {}", formatar_lista(&opcoes.decisoes)));
             }
@@ -259,6 +261,12 @@ fn montar_front_matter(
                 linhas.push(format!(
                     "depende_de: {}",
                     formatar_lista(&opcoes.depende_de)
+                ));
+            }
+            if !opcoes.conflita_com.is_empty() {
+                linhas.push(format!(
+                    "conflita_com: {}",
+                    formatar_lista(&opcoes.conflita_com)
                 ));
             }
             if nao_funcional {
@@ -336,17 +344,17 @@ mod testes {
     #[test]
     fn proximo_id_comeca_em_1_quando_pasta_nao_existe() {
         let dir = tempfile::tempdir().unwrap();
-        assert_eq!(proximo_id(dir.path(), TipoArtefato::Uh), "UH-0001");
+        assert_eq!(proximo_id(dir.path(), TipoArtefato::Us), "US-0001");
     }
 
     #[test]
     fn proximo_id_considera_arquivos_inativos_e_com_slug() {
         let dir = tempfile::tempdir().unwrap();
-        let pasta = dir.path().join("uh");
+        let pasta = dir.path().join("us");
         fs::create_dir_all(&pasta).unwrap();
-        fs::write(pasta.join("UH-0001-login.md"), "").unwrap();
-        fs::write(pasta.join("UH-0003-obsoleta.md"), "").unwrap();
-        assert_eq!(proximo_id(dir.path(), TipoArtefato::Uh), "UH-0004");
+        fs::write(pasta.join("US-0001-login.md"), "").unwrap();
+        fs::write(pasta.join("US-0003-obsoleta.md"), "").unwrap();
+        assert_eq!(proximo_id(dir.path(), TipoArtefato::Us), "US-0004");
     }
 
     #[test]
@@ -375,7 +383,7 @@ mod testes {
         assert!(
             arquivos
                 .iter()
-                .any(|a| a.caminho_relativo == Path::new("_templates/UH.md"))
+                .any(|a| a.caminho_relativo == Path::new("_templates/US.md"))
         );
     }
 
@@ -386,22 +394,22 @@ mod testes {
     }
 
     #[test]
-    fn novo_artefato_uh_carrega_e_valida_sem_erros_de_referencia() {
+    fn novo_artefato_us_carrega_e_valida_sem_erros_de_referencia() {
         let dir = tempfile::tempdir().unwrap();
-        fs::create_dir_all(dir.path().join("uh")).unwrap();
+        fs::create_dir_all(dir.path().join("us")).unwrap();
 
         let opcoes = OpcoesNovo::default();
         let novo = novo_artefato(
             dir.path(),
             Idioma::PtBr,
-            TipoArtefato::Uh,
+            TipoArtefato::Us,
             "Recuperar acesso",
             "Fulano",
             &opcoes,
         );
         assert_eq!(
             novo.caminho_relativo,
-            PathBuf::from("uh/UH-0001-recuperar-acesso.md")
+            PathBuf::from("us/US-0001-recuperar-acesso.md")
         );
 
         let caminho_absoluto = dir.path().join(&novo.caminho_relativo);
@@ -412,18 +420,52 @@ mod testes {
             .next()
             .unwrap()
             .expect("artefato gerado por novo_artefato deveria carregar sem erro");
-        assert_eq!(doc.id(), "UH-0001");
+        assert_eq!(doc.id(), "US-0001");
         assert_eq!(doc.front_matter.titulo(), "Recuperar acesso");
     }
 
     #[test]
     fn validar_referencias_novo_detecta_id_inexistente() {
         let opcoes = OpcoesNovo {
-            origem: vec!["UH-9999".into()],
+            origem: vec!["US-9999".into()],
             ..Default::default()
         };
         let problemas = validar_referencias_novo(&[], &opcoes);
         assert_eq!(problemas.len(), 1);
-        assert!(problemas[0].contains("UH-9999"));
+        assert!(problemas[0].contains("US-9999"));
+    }
+
+    #[test]
+    fn validar_referencias_novo_detecta_conflita_com_inexistente() {
+        let opcoes = OpcoesNovo {
+            conflita_com: vec!["REQ-9999".into()],
+            ..Default::default()
+        };
+        let problemas = validar_referencias_novo(&[], &opcoes);
+        assert_eq!(problemas.len(), 1);
+        assert!(problemas[0].contains("REQ-9999"));
+    }
+
+    #[test]
+    fn montar_front_matter_inclui_depende_de_e_conflita_com() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("reqs")).unwrap();
+
+        let opcoes = OpcoesNovo {
+            origem: vec!["US-0001".into()],
+            depende_de: vec!["REQ-0001".into()],
+            conflita_com: vec!["REQ-0002".into()],
+            ..Default::default()
+        };
+        let novo = novo_artefato(
+            dir.path(),
+            Idioma::PtBr,
+            TipoArtefato::Req,
+            "Tempo de login",
+            "Fulano",
+            &opcoes,
+        );
+        assert!(novo.conteudo.contains("depende_de: [REQ-0001]"));
+        assert!(novo.conteudo.contains("conflita_com: [REQ-0002]"));
     }
 }

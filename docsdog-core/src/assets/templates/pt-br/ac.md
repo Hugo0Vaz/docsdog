@@ -7,7 +7,7 @@ responsavel: "{{responsavel}}"
 # verificacao: teste # teste | demonstracao | inspecao | analise (opcional)
 # tags: [] # lista de strings (opcional)
 verifica: [] # IDs de REQ (1..n) — o(s) requisito(s) que este criterio verifica
-# contexto: "" # um ID de UH ou UC (opcional)
+# contexto: "" # um ID de US ou UC (opcional)
 automatizado: false
 # teste_ref: "" # caminho ou ID do teste — obrigatorio se automatizado: true
 ---

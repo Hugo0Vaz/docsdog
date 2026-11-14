@@ -13,7 +13,7 @@ tipo: funcional # funcional(functional) | nao_funcional(non_functional)
 # categoria: "" # required if tipo: nao_funcional (see spec §3.6); null/omitted if functional
 # subtipo: "" # e.g. externa(external) | interna(internal), for the interface category (optional)
 # escopo: local # local | global — required if non-functional (default: local)
-origem: [] # UH/UC IDs (1..n) — where this requirement comes from
+origem: [] # US/UC IDs (1..n) — where this requirement comes from
 # deriva_de: [] # REQ IDs (optional)
 # restringe: [] # REQ/UC IDs — required for a local-scope NFR
 # depende_de: [] # REQ IDs (optional)

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use clap::{Parser, Subcommand, ValueEnum};
 use docsdog_core::carregar::{carregar_diretorio, diagnostico_de_erro};
 use docsdog_core::criar::{self, OpcoesNovo};
+use docsdog_core::escanear;
 use docsdog_core::i18n::Idioma;
 use docsdog_core::modelo::{Diagnostico, Nivel, TipoArtefato};
 use docsdog_core::validar::validar;
@@ -15,7 +16,7 @@ use owo_colors::OwoColorize;
 #[command(
     name = "docsdog",
     version,
-    about = "Cria, valida e rastreia documentacao SDD (UH/UC/REQ/AC/ADR)."
+    about = "Cria, valida e rastreia documentacao SDD (US/UC/REQ/AC/ADR)."
 )]
 pub struct Cli {
     /// Diretorio raiz do projeto (contem `docs/`). Padrao: procura subindo a
@@ -60,14 +61,14 @@ enum Comando {
     },
     /// Gera um novo artefato a partir do template do tipo.
     New {
-        /// Tipo do artefato: uh, uc, req, ac ou adr.
+        /// Tipo do artefato: us, uc, req, ac ou adr.
         tipo: String,
         /// Titulo do artefato.
         titulo: String,
-        /// IDs de UH/UC, separados por virgula (REQ).
+        /// IDs de US/UC, separados por virgula (REQ).
         #[arg(long)]
         origem: Option<String>,
-        /// IDs de UH, separados por virgula (UC).
+        /// IDs de US, separados por virgula (UC).
         #[arg(long)]
         historias: Option<String>,
         /// IDs de REQ/UC, separados por virgula (REQ, RNF local).
@@ -76,13 +77,19 @@ enum Comando {
         /// IDs de REQ, separados por virgula (REQ).
         #[arg(long = "deriva-de")]
         deriva_de: Option<String>,
+        /// IDs de REQ, separados por virgula (REQ).
+        #[arg(long = "depende-de")]
+        depende_de: Option<String>,
+        /// IDs de REQ, separados por virgula, relacao simetrica (REQ).
+        #[arg(long = "conflita-com")]
+        conflita_com: Option<String>,
         /// IDs de REQ, separados por virgula (AC).
         #[arg(long)]
         verifica: Option<String>,
-        /// ID de UH ou UC (AC).
+        /// ID de US ou UC (AC).
         #[arg(long)]
         contexto: Option<String>,
-        /// IDs de ADR, separados por virgula (UH/UC/REQ/AC).
+        /// IDs de ADR, separados por virgula (US/UC/REQ/AC).
         #[arg(long)]
         decisoes: Option<String>,
         /// IDs de ADR, separados por virgula (ADR).
@@ -104,7 +111,7 @@ enum Comando {
         #[arg(long, default_value_t = false)]
         estrito: bool,
     },
-    /// Imprime o proximo ID livre para um tipo (uh|uc|req|ac|adr).
+    /// Imprime o proximo ID livre para um tipo (us|uc|req|ac|adr).
     Next { tipo: String },
     /// Gera docs/TRACE.md com a matriz de rastreabilidade e indicadores de cobertura.
     Trace {
@@ -139,6 +146,15 @@ enum Comando {
         /// Diretorio onde gravar os arquivos `<PREFIXO>.schema.json`.
         #[arg(long = "saida")]
         saida: PathBuf,
+    },
+    /// Cruza scan documents do CoreSPT (docsdog-spec) com os artefatos de docs/.
+    Scan {
+        /// Um ou mais arquivos de scan document (JSON).
+        #[arg(required = true)]
+        arquivos: Vec<PathBuf>,
+        /// Trata avisos como erros.
+        #[arg(long, default_value_t = false)]
+        estrito: bool,
     },
 }
 
@@ -187,6 +203,9 @@ pub fn executar() -> i32 {
         Comando::Mostrar { id } => cmd_mostrar(&raiz_docs, &id),
         Comando::Lint => cmd_lint(&raiz_docs, cor),
         Comando::Fmt { verificar } => cmd_fmt(&raiz_docs, verificar),
+        Comando::Scan { arquivos, estrito } => {
+            cmd_scan(&raiz_docs, &arquivos, estrito, cli.formato, cor)
+        }
         Comando::New {
             tipo,
             titulo,
@@ -194,6 +213,8 @@ pub fn executar() -> i32 {
             historias,
             restringe,
             deriva_de,
+            depende_de,
+            conflita_com,
             verifica,
             contexto,
             decisoes,
@@ -210,7 +231,8 @@ pub fn executar() -> i32 {
                 historias: lista(&historias),
                 restringe: lista(&restringe),
                 deriva_de: lista(&deriva_de),
-                depende_de: Vec::new(),
+                depende_de: lista(&depende_de),
+                conflita_com: lista(&conflita_com),
                 verifica: lista(&verifica),
                 contexto,
                 decisoes: lista(&decisoes),
@@ -340,7 +362,7 @@ fn cmd_new(
     lang: Option<String>,
 ) -> i32 {
     let Some(tipo) = TipoArtefato::de_token_cli(tipo_token) else {
-        eprintln!("erro: tipo '{tipo_token}' invalido (use uh, uc, req, ac ou adr)");
+        eprintln!("erro: tipo '{tipo_token}' invalido (use us, uc, req, ac ou adr)");
         return 2;
     };
 
@@ -451,6 +473,74 @@ fn cmd_check(raiz_docs: &Path, estrito: bool, formato: Formato, cor: bool) -> i3
     }
 }
 
+fn cmd_scan(
+    raiz_docs: &Path,
+    arquivos: &[PathBuf],
+    estrito: bool,
+    formato: Formato,
+    cor: bool,
+) -> i32 {
+    let resultados = carregar_diretorio(raiz_docs);
+
+    let mut documentos = Vec::new();
+    let mut diagnosticos = Vec::new();
+    let mut houve_erro_io = false;
+
+    for resultado in resultados {
+        match resultado {
+            Ok(doc) => documentos.push(doc),
+            Err(erro) => {
+                houve_erro_io |= erro.e_erro_de_io();
+                diagnosticos.push(diagnostico_de_erro(&erro));
+            }
+        }
+    }
+
+    let mut scans_carregados = Vec::new();
+    for arquivo in arquivos {
+        match escanear::carregar_arquivo(arquivo) {
+            Ok(scan) => scans_carregados.push((arquivo.clone(), scan)),
+            Err(erro) => {
+                houve_erro_io |= erro.e_erro_de_io();
+                diagnosticos.push(escanear::diagnostico_de_erro(&erro));
+            }
+        }
+    }
+
+    let total_relacionamentos: usize = scans_carregados
+        .iter()
+        .map(|(_, scan)| scan.relationships.len())
+        .sum();
+    diagnosticos.extend(escanear::escanear(&documentos, &scans_carregados));
+    diagnosticos.sort_by(|a, b| a.arquivo.cmp(&b.arquivo).then(a.linha.cmp(&b.linha)));
+
+    match formato {
+        Formato::Texto => imprimir_texto(&diagnosticos, cor),
+        Formato::Json => imprimir_json_scan(&diagnosticos, total_relacionamentos),
+    }
+
+    let erros = diagnosticos
+        .iter()
+        .filter(|d| d.nivel == Nivel::Erro)
+        .count();
+    let avisos = diagnosticos
+        .iter()
+        .filter(|d| d.nivel == Nivel::Aviso)
+        .count();
+
+    if formato == Formato::Texto {
+        println!("{total_relacionamentos} relacoes, {erros} erro(s), {avisos} aviso(s)");
+    }
+
+    if houve_erro_io {
+        3
+    } else if erros > 0 || (estrito && avisos > 0) {
+        1
+    } else {
+        0
+    }
+}
+
 fn imprimir_texto(diagnosticos: &[Diagnostico], cor: bool) {
     for d in diagnosticos {
         let caminho = docsdog_core::modelo::caminho_exibivel(&d.arquivo);
@@ -489,6 +579,22 @@ fn imprimir_json(diagnosticos: &[Diagnostico], total_artefatos: usize) {
     }
 }
 
+fn imprimir_json_scan(diagnosticos: &[Diagnostico], total_relacionamentos: usize) {
+    #[derive(serde::Serialize)]
+    struct Saida<'a> {
+        relacionamentos: usize,
+        diagnosticos: &'a [Diagnostico],
+    }
+    let saida = Saida {
+        relacionamentos: total_relacionamentos,
+        diagnosticos,
+    };
+    match serde_json::to_string_pretty(&saida) {
+        Ok(json) => println!("{json}"),
+        Err(e) => eprintln!("erro ao serializar JSON: {e}"),
+    }
+}
+
 fn cmd_next(raiz_docs: &Path, tipo_token: &str) -> i32 {
     match TipoArtefato::de_token_cli(tipo_token) {
         Some(tipo) => {
@@ -496,7 +602,7 @@ fn cmd_next(raiz_docs: &Path, tipo_token: &str) -> i32 {
             0
         }
         None => {
-            eprintln!("erro: tipo '{tipo_token}' invalido (use uh, uc, req, ac ou adr)");
+            eprintln!("erro: tipo '{tipo_token}' invalido (use us, uc, req, ac ou adr)");
             2
         }
     }

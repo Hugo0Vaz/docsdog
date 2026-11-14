@@ -7,7 +7,7 @@ This project documents behaviour in versioned, traceable Markdown artifacts, bef
 
 | Folder  | Prefix | Artifact              |
 |---------|--------|------------------------|
-| `uh/`   | UH     | User history (user story) |
+| `us/`   | US     | User story |
 | `uc/`   | UC     | Use case               |
 | `reqs/` | REQ    | Requirement (functional or non-functional) |
 | `ac/`   | AC     | Acceptance criterion   |
@@ -27,19 +27,19 @@ against. Only prose (headings, guidance, generated reports) is localized.
 Each relation is declared once, on the more concrete artifact, pointing to the more
 abstract one; the inverse is always computed (never hand-written):
 
-- UC `historias` (stories) → UH
-- REQ `origem` (origin) → UH/UC
+- UC `historias` (stories) → US
+- REQ `origem` (origin) → US/UC
 - REQ `deriva_de`/`depende_de`/`conflita_com` (derives-from/depends-on/conflicts-with) → REQ
 - REQ (non-functional) `restringe` (constrains) → REQ/UC
 - AC `verifica` (verifies) → REQ
-- AC `contexto` (context) → UH/UC
-- UH/UC/REQ/AC `decisoes` (decisions) → ADR (DocsDog extension: any artifact can point
+- AC `contexto` (context) → US/UC
+- US/UC/REQ/AC `decisoes` (decisions) → ADR (DocsDog extension: any artifact can point
   at the decision that affects it)
 - ADR `substitui` (supersedes) → ADR
 
 ## Workflow
 
-1. `docsdog new uh "title"` → `docsdog new uc "title" --historias UH-0001` →
+1. `docsdog new us "title"` → `docsdog new uc "title" --historias US-0001` →
    `docsdog new req "title" --origem UC-0001` → `docsdog new ac "title" --verifica REQ-0001`.
 2. `docsdog check --estrito` before committing.
 3. `docsdog trace` to refresh `docs/TRACE.md` (never edited by hand).

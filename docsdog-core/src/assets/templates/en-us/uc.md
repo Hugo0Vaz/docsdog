@@ -9,7 +9,7 @@ responsavel: "{{responsavel}}"
 atores:
   primario: "{primary actor}"
   # secundarios: [] # list of strings (optional)
-historias: [] # UH IDs (1..n) — the user story/stories this use case details
+historias: [] # US IDs (1..n) — the user story/stories this use case details
 # decisoes: [] # ADR IDs that decide something about this use case (optional)
 ---
 

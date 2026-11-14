@@ -78,6 +78,21 @@ implementation's own repository.
 
 The formal specification is at [specification.md](specification.md).
 
+## Relation to the DocsDog CLI
+
+This specification (CoreSPT) and the [DocsDog CLI](../docsdog-cli/README.md)
+are independent projects sharing the DocsDog name, bridged by
+`docsdog scan <scan.json>...`: the CLI consumes scan documents produced by
+a CoreSPT extractor (this spec intentionally does not produce them itself —
+that is delegated to per-language tools) and cross-references
+`docsdog:<kind>:<id>` targets against its own US/UC/REQ/AC/ADR artifacts.
+Only the `usecase`, `requirement`, `adr` and `userstory` kinds map to a CLI
+artifact type (`UC`, `REQ`, `ADR`, `US`); every other kind and every
+non-`docsdog` namespace is accepted and ignored for cross-referencing, per
+§13/§16 of the specification. Acceptance Criteria have no corresponding
+kind here — their traceability to code stays on the CLI side, via
+`AC.teste_ref`.
+
 JSON schemas:
 
 - [Scan document](scan.schema.json) — top-level container.

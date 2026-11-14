@@ -8,7 +8,7 @@ verificacao: analise
 tipo: nao_funcional
 categoria: desempenho
 escopo: local
-origem: [UH-0001]
+origem: [US-0001]
 restringe: [REQ-0001]
 metrica:
   medida: "tempo entre a solicitacao e o envio ao provedor de e-mail"

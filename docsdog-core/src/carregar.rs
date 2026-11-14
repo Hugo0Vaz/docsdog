@@ -6,7 +6,7 @@
 //! chave de topo (`serde_saphyr::Spanned`) sem exigir que cada struct
 //! tipado saiba de posicao. Esse mapa solto e entao convertido para um
 //! `serde_json::Value` comum e deserializado no struct tipado do tipo
-//! (`UhFrontMatter`, etc.) via `serde_json`. Chaves de topo que nao batem
+//! (`UsFrontMatter`, etc.) via `serde_json`. Chaves de topo que nao batem
 //! com `modelo::campos_conhecidos` viram aviso R10, com a linha calculada
 //! pela primeira passagem.
 
@@ -19,7 +19,7 @@ use walkdir::WalkDir;
 
 use crate::modelo::{
     AcFrontMatter, AdrFrontMatter, Diagnostico, Documento, FrontMatter, Nivel, ReqFrontMatter,
-    TipoArtefato, UcFrontMatter, UhFrontMatter, campos_conhecidos,
+    TipoArtefato, UcFrontMatter, UsFrontMatter, campos_conhecidos,
 };
 
 /// Converte uma falha de carregamento em diagnostico, para ser exibida junto
@@ -77,7 +77,7 @@ impl ErroCarregamento {
 pub type ResultadoCarga = Result<Documento, ErroCarregamento>;
 
 /// Varre `raiz` (tipicamente `docs/`) por arquivos `.md` dentro das pastas de
-/// cada tipo (`uh/`, `uc/`, `reqs/`, `ac/`, `adr/`) e carrega cada um.
+/// cada tipo (`us/`, `uc/`, `reqs/`, `ac/`, `adr/`) e carrega cada um.
 pub fn carregar_diretorio(raiz: &Path) -> Vec<ResultadoCarga> {
     let mut resultados = Vec::new();
     for tipo in TipoArtefato::TODOS {
@@ -146,7 +146,7 @@ fn construir_front_matter(
     valor: serde_json::Value,
 ) -> Result<FrontMatter, serde_json::Error> {
     Ok(match tipo {
-        TipoArtefato::Uh => FrontMatter::Uh(serde_json::from_value::<UhFrontMatter>(valor)?),
+        TipoArtefato::Us => FrontMatter::Us(serde_json::from_value::<UsFrontMatter>(valor)?),
         TipoArtefato::Uc => FrontMatter::Uc(serde_json::from_value::<UcFrontMatter>(valor)?),
         TipoArtefato::Req => FrontMatter::Req(serde_json::from_value::<ReqFrontMatter>(valor)?),
         TipoArtefato::Ac => FrontMatter::Ac(serde_json::from_value::<AcFrontMatter>(valor)?),
@@ -190,9 +190,9 @@ mod testes {
 
     #[test]
     fn divide_front_matter_simples() {
-        let conteudo = "---\nid: UH-0001\ntitulo: Teste\n---\n# Corpo\n";
+        let conteudo = "---\nid: US-0001\ntitulo: Teste\n---\n# Corpo\n";
         let (yaml, corpo) = dividir_front_matter(conteudo).unwrap();
-        assert_eq!(yaml, "id: UH-0001\ntitulo: Teste\n");
+        assert_eq!(yaml, "id: US-0001\ntitulo: Teste\n");
         assert_eq!(corpo, "# Corpo\n");
     }
 
@@ -202,19 +202,19 @@ mod testes {
     }
 
     #[test]
-    fn carrega_uh_minimo_com_linha_por_chave() {
+    fn carrega_us_minimo_com_linha_por_chave() {
         let dir = tempfile::tempdir().unwrap();
-        let caminho_uh = dir.path().join("uh");
-        fs::create_dir_all(&caminho_uh).unwrap();
-        let arquivo = caminho_uh.join("UH-0001-teste.md");
+        let caminho_us = dir.path().join("us");
+        fs::create_dir_all(&caminho_us).unwrap();
+        let arquivo = caminho_us.join("US-0001-teste.md");
         fs::write(
             &arquivo,
-            "---\nid: UH-0001\ntitulo: Recuperar acesso\nstatus: aprovado\nversao: 1\nresponsavel: Fulano\n---\n\n# UH-0001 — Recuperar acesso\n",
+            "---\nid: US-0001\ntitulo: Recuperar acesso\nstatus: aprovado\nversao: 1\nresponsavel: Fulano\n---\n\n# US-0001 — Recuperar acesso\n",
         )
         .unwrap();
 
-        let doc = carregar_arquivo(&arquivo, TipoArtefato::Uh).expect("deveria carregar");
-        assert_eq!(doc.id(), "UH-0001");
+        let doc = carregar_arquivo(&arquivo, TipoArtefato::Us).expect("deveria carregar");
+        assert_eq!(doc.id(), "US-0001");
         assert_eq!(doc.linha_de("titulo"), Some(2));
         assert!(doc.chaves_desconhecidas.is_empty());
     }
@@ -222,13 +222,13 @@ mod testes {
     #[test]
     fn campo_desconhecido_e_reportado() {
         let dir = tempfile::tempdir().unwrap();
-        let arquivo = dir.path().join("UH-0001.md");
+        let arquivo = dir.path().join("US-0001.md");
         fs::write(
             &arquivo,
-            "---\nid: UH-0001\ntitulo: X\nstatus: rascunho\nversao: 1\nresponsavel: F\ncampo_que_nao_existe: 1\n---\nCorpo\n",
+            "---\nid: US-0001\ntitulo: X\nstatus: rascunho\nversao: 1\nresponsavel: F\ncampo_que_nao_existe: 1\n---\nCorpo\n",
         )
         .unwrap();
-        let doc = carregar_arquivo(&arquivo, TipoArtefato::Uh).unwrap();
+        let doc = carregar_arquivo(&arquivo, TipoArtefato::Us).unwrap();
         assert_eq!(doc.chaves_desconhecidas.len(), 1);
         assert_eq!(doc.chaves_desconhecidas[0].0, "campo_que_nao_existe");
     }
@@ -236,9 +236,9 @@ mod testes {
     #[test]
     fn yaml_invalido_nao_gera_panico() {
         let dir = tempfile::tempdir().unwrap();
-        let arquivo = dir.path().join("UH-0001.md");
+        let arquivo = dir.path().join("US-0001.md");
         fs::write(&arquivo, "---\nid: [nao fecha\n---\ncorpo\n").unwrap();
-        let resultado = carregar_arquivo(&arquivo, TipoArtefato::Uh);
+        let resultado = carregar_arquivo(&arquivo, TipoArtefato::Us);
         assert!(matches!(
             resultado,
             Err(ErroCarregamento::YamlInvalido(_, _))

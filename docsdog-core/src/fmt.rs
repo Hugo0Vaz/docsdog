@@ -25,7 +25,7 @@ pub fn normalizar(doc: &Documento) -> String {
     ];
 
     match &doc.front_matter {
-        FrontMatter::Uh(f) => {
+        FrontMatter::Us(f) => {
             linhas.push(format!("responsavel: {}", yaml_str(&f.responsavel)));
             if let Some(p) = f.prioridade {
                 linhas.push(format!("prioridade: {}", p.como_str()));
@@ -172,9 +172,9 @@ mod testes {
 
     fn carregar_um(conteudo: &str) -> (tempfile::TempDir, Documento) {
         let dir = tempfile::tempdir().unwrap();
-        let pasta = dir.path().join("uh");
+        let pasta = dir.path().join("us");
         fs::create_dir_all(&pasta).unwrap();
-        fs::write(pasta.join("UH-0001.md"), conteudo).unwrap();
+        fs::write(pasta.join("US-0001.md"), conteudo).unwrap();
         let doc = carregar_diretorio(dir.path())
             .into_iter()
             .next()
@@ -185,21 +185,21 @@ mod testes {
 
     #[test]
     fn normalizar_ordena_listas_e_preserva_corpo() {
-        let conteudo = "---\nresponsavel: Fulano\ntags: [b, a]\nid: UH-0001\nstatus: aprovado\nversao: 1\ntitulo: X\n---\n\n# Corpo original\n\nNao mude isto.\n";
+        let conteudo = "---\nresponsavel: Fulano\ntags: [b, a]\nid: US-0001\nstatus: aprovado\nversao: 1\ntitulo: X\n---\n\n# Corpo original\n\nNao mude isto.\n";
         let (_dir, doc) = carregar_um(conteudo);
         let normalizado = normalizar(&doc);
-        assert!(normalizado.starts_with("---\nid: UH-0001\ntitulo: \"X\"\nstatus: aprovado\nversao: 1\nresponsavel: \"Fulano\"\ntags: [a, b]\n---\n"));
+        assert!(normalizado.starts_with("---\nid: US-0001\ntitulo: \"X\"\nstatus: aprovado\nversao: 1\nresponsavel: \"Fulano\"\ntags: [a, b]\n---\n"));
         assert!(normalizado.contains("# Corpo original\n\nNao mude isto.\n"));
     }
 
     #[test]
     fn normalizar_e_idempotente() {
-        let conteudo = "---\nid: UH-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: Fulano\ntags: [a, b]\n---\n\ncorpo\n";
+        let conteudo = "---\nid: US-0001\ntitulo: X\nstatus: aprovado\nversao: 1\nresponsavel: Fulano\ntags: [a, b]\n---\n\ncorpo\n";
         let (dir, doc) = carregar_um(conteudo);
         let primeira = normalizar(&doc);
 
-        let pasta = dir.path().join("uh");
-        fs::write(pasta.join("UH-0001.md"), &primeira).unwrap();
+        let pasta = dir.path().join("us");
+        fs::write(pasta.join("US-0001.md"), &primeira).unwrap();
         let doc2 = carregar_diretorio(dir.path())
             .into_iter()
             .next()

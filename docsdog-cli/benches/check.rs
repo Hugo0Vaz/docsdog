@@ -15,8 +15,8 @@ const TOTAL_AC: usize = 980;
 
 fn gerar_fixture(raiz: &Path) {
     for i in 1..=TOTAL_UH {
-        let id = format!("UH-{i:04}");
-        let dir = raiz.join("uh");
+        let id = format!("US-{i:04}");
+        let dir = raiz.join("us");
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join(format!("{id}.md")),
@@ -29,13 +29,13 @@ fn gerar_fixture(raiz: &Path) {
 
     for i in 1..=TOTAL_UC {
         let id = format!("UC-{i:04}");
-        let uh = format!("UH-{:04}", (i % TOTAL_UH) + 1);
+        let us = format!("US-{:04}", (i % TOTAL_UH) + 1);
         let dir = raiz.join("uc");
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join(format!("{id}.md")),
             format!(
-                "---\nid: {id}\ntitulo: Caso de uso {i}\nstatus: aprovado\nversao: 1\nresponsavel: Bench\natores:\n  primario: Usuario\nhistorias: [{uh}]\n---\n\n# {id}\n\n## Pre-condicoes\nX.\n\n## Gatilho\nY.\n\n## Fluxo principal\n1. Passo.\n\n## Pos-condicoes\nZ.\n"
+                "---\nid: {id}\ntitulo: Caso de uso {i}\nstatus: aprovado\nversao: 1\nresponsavel: Bench\natores:\n  primario: Usuario\nhistorias: [{us}]\n---\n\n# {id}\n\n## Pre-condicoes\nX.\n\n## Gatilho\nY.\n\n## Fluxo principal\n1. Passo.\n\n## Pos-condicoes\nZ.\n"
             ),
         )
         .unwrap();
