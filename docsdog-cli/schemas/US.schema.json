@@ -28,7 +28,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "default": null
     },
     "responsavel": {
       "type": "string"

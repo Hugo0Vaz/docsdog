@@ -10,3 +10,9 @@ target/
 # direnv
 .direnv/
 .vscode/
+
+# docsdog-desktop
+docsdog-desktop/node_modules/
+docsdog-desktop/dist/
+docsdog-desktop/src-tauri/target/
+docsdog-desktop/src-tauri/gen/

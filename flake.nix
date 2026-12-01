@@ -27,7 +27,32 @@
               pkgs.clippy
               pkgs.rust-analyzer
               pkgs.just
+              # docsdog-desktop (Tauri 2 + React)
+              pkgs.nodejs_22
+              pkgs.pkg-config
+              pkgs.xz
+            ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
+              pkgs.webkitgtk_4_1
+              pkgs.gtk3
+              pkgs.libsoup_3
+              pkgs.librsvg
+              pkgs.openssl
+              pkgs.glib
+              pkgs.cairo
+              pkgs.pango
+              pkgs.gdk-pixbuf
+              pkgs.atk
+              pkgs.libayatana-appindicator
+              pkgs.xdotool
             ];
+
+            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (pkgs.lib.optionals pkgs.stdenv.isLinux [
+              pkgs.xz
+              pkgs.webkitgtk_4_1
+              pkgs.gtk3
+              pkgs.libsoup_3
+              pkgs.libayatana-appindicator
+            ]);
 
             shellHook = ''
               echo "🐕   Docs Dog"
@@ -50,6 +75,8 @@
             src = ./.;
 
             cargoLock.lockFile = ./Cargo.lock;
+            cargoBuildFlags = [ "-p" "docsdog-cli" ];
+            cargoTestFlags = [ "-p" "docsdog-cli" ];
 
             meta = {
               description = "DocsDog CLI — scaffolds and generates project documentation templates";

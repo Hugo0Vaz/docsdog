@@ -149,6 +149,51 @@ fn aviso(regra: &'static str, doc: &Documento, mensagem: String) -> Diagnostico 
     }
 }
 
+/// Uma relacao codigo -> artefato extraida de um scan, ja resolvida contra
+/// `docs/` (so inclui alvos `docsdog:` de tipo cruzavel e ID existente).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct VinculoCodigo {
+    pub artefato: String,
+    pub source: String,
+    pub predicate: String,
+    pub scan: PathBuf,
+}
+
+/// Lista os vinculos de codigo de cada artefato, para exibicao (GUI). Ignora
+/// em silencio o que `escanear` reportaria como diagnostico.
+pub fn vinculos_de_codigo(
+    docs: &[Documento],
+    scans: &[(PathBuf, ScanDocument)],
+) -> Vec<VinculoCodigo> {
+    let indice = construir_indice(docs);
+    let mut vinculos = Vec::new();
+    for (caminho, scan) in scans {
+        for item in &scan.relationships {
+            let Ok(r) = serde_json::from_value::<Relacionamento>(item.clone()) else {
+                continue;
+            };
+            let mut partes = r.target.splitn(3, ':');
+            if partes.next() != Some("docsdog") {
+                continue;
+            }
+            let (Some(kind), Some(id)) = (partes.next(), partes.next()) else {
+                continue;
+            };
+            if tipo_para_kind(kind).is_none() || !indice.contains_key(id) {
+                continue;
+            }
+            vinculos.push(VinculoCodigo {
+                artefato: id.to_string(),
+                source: r.source,
+                predicate: r.predicate,
+                scan: caminho.clone(),
+            });
+        }
+    }
+    vinculos.sort_by(|a, b| (&a.artefato, &a.source).cmp(&(&b.artefato, &b.source)));
+    vinculos
+}
+
 /// Cruza as relacoes de todos os `scans` contra os artefatos ja carregados
 /// de `docs/` (RC1-RC4, ver `SPEC-padrao-docs-sdd.md`).
 pub fn escanear(docs: &[Documento], scans: &[(PathBuf, ScanDocument)]) -> Vec<Diagnostico> {
@@ -391,5 +436,21 @@ mod testes {
         );
         let diagnosticos = escanear(&docs, &[(PathBuf::from("scan.json"), scan)]);
         assert!(diagnosticos.is_empty(), "{diagnosticos:#?}");
+    }
+
+    #[test]
+    fn vinculos_listam_so_alvos_resolvidos() {
+        let docs = docs_fixture(&[("us/US-0001.md", US_0001)]);
+        let scan = scan_de(
+            r#"[
+                {"source": "rust://src/a.rs#L1", "predicate": "implements", "target": "docsdog:userstory:US-0001"},
+                {"source": "rust://src/a.rs#L2", "predicate": "requires", "target": "docsdog:requirement:REQ-0009"},
+                {"source": "rust://src/a.rs#L3", "predicate": "emits", "target": "docsdog:event:Foo"}
+            ]"#,
+        );
+        let v = vinculos_de_codigo(&docs, &[(PathBuf::from("scan.json"), scan)]);
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].artefato, "US-0001");
+        assert_eq!(v[0].source, "rust://src/a.rs#L1");
     }
 }

@@ -61,7 +61,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "default": null
     },
     "versao": {
       "type": "integer",

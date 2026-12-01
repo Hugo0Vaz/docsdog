@@ -1,0 +1,25 @@
+[package]
+name = "docsdog-desktop"
+
+version = "0.1.0"
+edition = "2024"
+description = "Aplicativo desktop do DocsDog (Tauri)."
+
+# Workspace proprio: o app exige libs de sistema (webkit2gtk) que o workspace
+# principal (core/cli/app) nao deve exigir no CI nem no pacote Nix do CLI.
+[workspace]
+
+[lib]
+name = "docsdog_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+docsdog-app = { path = "../../docsdog-app" }
+docsdog-core = { path = "../../docsdog-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -126,7 +126,8 @@ pub fn arquivos_init(idioma: Idioma, com_exemplo: bool) -> Vec<ArquivoGerado> {
 /// Campos informados via flags de `docsdog new` que preenchem relacoes ou a
 /// categoria de RNF. Campos vazios/`None` sao omitidos do front matter
 /// gerado (ficam para o autor preencher).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default)]
 pub struct OpcoesNovo {
     pub origem: Vec<String>,
     pub historias: Vec<String>,
@@ -334,6 +335,45 @@ pub fn novo_artefato(
         caminho_relativo: PathBuf::from(tipo.pasta()).join(nome_arquivo),
         conteudo: format!("{front_matter}\n{corpo_preenchido}"),
     }
+}
+
+/// Como `novo_artefato`, mas a partir de um front matter completo (JSON vindo
+/// de um formulario). `id` e `versao` sao sempre definidos aqui (proximo ID
+/// livre, versao 1); o resto vem de `campos`. Como em `novo_artefato`, as
+/// referencias nao sao validadas — use `validar_referencias_novo` antes.
+pub fn novo_artefato_de_front_matter(
+    raiz_docs: &Path,
+    idioma: Idioma,
+    tipo: TipoArtefato,
+    mut campos: serde_json::Value,
+) -> Result<NovoArtefato, crate::editar::ErroEdicao> {
+    let id = proximo_id(raiz_docs, tipo);
+    if let Some(obj) = campos.as_object_mut() {
+        obj.insert("id".into(), id.clone().into());
+        obj.insert("versao".into(), 1.into());
+    }
+    let front_matter = crate::editar::front_matter_de_json(tipo, campos)?;
+    let titulo = front_matter.titulo().to_string();
+    let corpo = i18n::corpo_template(idioma, tipo)
+        .replace("{{id}}", &id)
+        .replace("{{titulo}}", &titulo);
+    let doc = crate::modelo::Documento {
+        caminho: PathBuf::new(),
+        front_matter,
+        corpo,
+        linha_por_chave: Default::default(),
+        chaves_desconhecidas: Vec::new(),
+    };
+    let slug_titulo = slug(&titulo);
+    let nome = if slug_titulo.is_empty() {
+        format!("{id}.md")
+    } else {
+        format!("{id}-{slug_titulo}.md")
+    };
+    Ok(NovoArtefato {
+        caminho_relativo: PathBuf::from(tipo.pasta()).join(nome),
+        conteudo: crate::fmt::normalizar(&doc),
+    })
 }
 
 #[cfg(test)]

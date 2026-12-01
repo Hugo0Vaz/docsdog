@@ -5,14 +5,15 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 // ── Tipo de artefato ────────────────────────────────────────────────
 
 /// Os cinco tipos de artefato do padrao. US/UC/REQ/AC vem da SPEC
 /// (ISO/IEC/IEEE 29148); ADR e uma extensao do DocsDog, que pode ser
 /// referenciada por qualquer um dos outros quatro tipos (campo `decisoes`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum TipoArtefato {
     Us,
     Uc,
@@ -78,7 +79,7 @@ impl TipoArtefato {
 
 // ── Enums comuns (§3.4) ─────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     Rascunho,
@@ -109,7 +110,7 @@ impl Status {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Prioridade {
     Alta,
@@ -127,7 +128,7 @@ impl Prioridade {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Risco {
     Alto,
@@ -145,7 +146,7 @@ impl Risco {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Dificuldade {
     Facil,
@@ -163,7 +164,7 @@ impl Dificuldade {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Verificacao {
     Teste,
@@ -183,7 +184,7 @@ impl Verificacao {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoReq {
     Funcional,
@@ -199,7 +200,7 @@ impl TipoReq {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Escopo {
     Local,
@@ -246,7 +247,7 @@ pub const CATEGORIAS_RNF_NATIVAS: &[&str] = &[
     "sobrevivencia",
 ];
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Metrica {
     #[serde(default)]
     pub medida: Option<String>,
@@ -256,7 +257,7 @@ pub struct Metrica {
     pub condicao: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Atores {
     pub primario: String,
     #[serde(default)]
@@ -270,7 +271,7 @@ pub struct Atores {
 // tipo e viram aviso R10 — isso e verificado por `carregar` comparando as
 // chaves do YAML bruto contra `campos_conhecidos(tipo)`, nao pelo serde.
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub struct UsFrontMatter {
     pub id: String,
@@ -290,7 +291,7 @@ pub struct UsFrontMatter {
     pub decisoes: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub struct UcFrontMatter {
     pub id: String,
@@ -308,7 +309,7 @@ pub struct UcFrontMatter {
     pub decisoes: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub struct ReqFrontMatter {
     pub id: String,
@@ -348,7 +349,7 @@ pub struct ReqFrontMatter {
     pub decisoes: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub struct AcFrontMatter {
     pub id: String,
@@ -373,7 +374,7 @@ pub struct AcFrontMatter {
 
 /// Extensao DocsDog (nao faz parte da SPEC ISO 29148 original). Mantem o
 /// formato MADR; `substitui`/`substituida_por` cobre "superseded by".
-#[derive(Debug, Clone, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub struct AdrFrontMatter {
     pub id: String,
@@ -395,7 +396,8 @@ pub struct AdrFrontMatter {
     pub informados: Vec<String>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "artefato", rename_all = "lowercase")]
 pub enum FrontMatter {
     Us(UsFrontMatter),
     Uc(UcFrontMatter),
@@ -701,7 +703,7 @@ pub fn schema_para(tipo: TipoArtefato) -> schemars::Schema {
 
 /// Um artefato lido do disco: front matter tipado + corpo + metadados
 /// necessarios para diagnosticos (linha de cada chave, chaves desconhecidas).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Documento {
     pub caminho: PathBuf,
     pub front_matter: FrontMatter,

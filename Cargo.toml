@@ -1,3 +1,4 @@
 [workspace]
 resolver = "2"
-members = ["docsdog-core", "docsdog-cli"]
+members = ["docsdog-core", "docsdog-cli", "docsdog-app"]
+exclude = ["docsdog-desktop"]

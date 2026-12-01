@@ -1,6 +1,7 @@
 pub mod carregar;
 pub mod config;
 pub mod criar;
+pub mod editar;
 pub mod escanear;
 pub mod fmt;
 pub mod i18n;

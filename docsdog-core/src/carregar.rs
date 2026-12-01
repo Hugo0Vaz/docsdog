@@ -141,7 +141,7 @@ fn carregar_arquivo(caminho: &Path, tipo: TipoArtefato) -> ResultadoCarga {
     })
 }
 
-fn construir_front_matter(
+pub(crate) fn construir_front_matter(
     tipo: TipoArtefato,
     valor: serde_json::Value,
 ) -> Result<FrontMatter, serde_json::Error> {
