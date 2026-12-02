@@ -17,57 +17,13 @@
 
       perSystem = { config, pkgs, system, ... }:
         {
-          devShells.default = pkgs.mkShell {
-            name = "docsdog";
-
-            buildInputs = [
-              pkgs.cargo
-              pkgs.rustc
-              pkgs.rustfmt
-              pkgs.clippy
-              pkgs.rust-analyzer
-              pkgs.just
-              # docsdog-desktop (Tauri 2 + React)
-              pkgs.nodejs_22
-              pkgs.pkg-config
-              pkgs.xz
-            ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
-              pkgs.webkitgtk_4_1
-              pkgs.gtk3
-              pkgs.libsoup_3
-              pkgs.librsvg
-              pkgs.openssl
-              pkgs.glib
-              pkgs.cairo
-              pkgs.pango
-              pkgs.gdk-pixbuf
-              pkgs.atk
-              pkgs.libayatana-appindicator
-              pkgs.xdotool
-            ];
-
-            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (pkgs.lib.optionals pkgs.stdenv.isLinux [
-              pkgs.xz
-              pkgs.webkitgtk_4_1
-              pkgs.gtk3
-              pkgs.libsoup_3
-              pkgs.libayatana-appindicator
-            ]);
-
-            shellHook = ''
-              echo "🐕   Docs Dog"
-              echo "      rustc:    $(rustc --version)"
-              echo "      cargo:    $(cargo --version)"
-              echo ""
-              echo "  docsdog-cli:"
-              echo "    cargo build       Build the project"
-              echo "    cargo run         Run the CLI"
-              echo "    cargo test        Run tests"
-              echo "    cargo fmt         Format code"
-              echo "    cargo clippy      Lint code"
-              echo ""
-            '';
-          };
+          # The interactive dev shell is managed by devenv now (see
+          # devenv.nix / devenv.yaml at the repo root, loaded via .envrc).
+          # That keeps Rust, Node and every native Tauri runtime lib
+          # (webkitgtk, gtk3, mesa, curl, ...) resolved from the exact same
+          # pinned nixpkgs revision, avoiding glibc/library mismatches that
+          # happen when tools are picked up ad-hoc from different nix
+          # profiles. This flake is kept for the docsdog-cli package build.
 
           packages.docsdog-cli = pkgs.rustPlatform.buildRustPackage {
             pname = "docsdog-cli";

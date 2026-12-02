@@ -9,6 +9,7 @@ target/
 
 # direnv
 .direnv/
+.devenv/
 .vscode/
 
 # docsdog-desktop
