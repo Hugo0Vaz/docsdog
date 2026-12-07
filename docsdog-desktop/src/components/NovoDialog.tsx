@@ -2,19 +2,26 @@ import { useEffect, useState } from "react";
 import { FrontMatterForm } from "@/components/FrontMatterForm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ComboboxMultiplo, ComboboxUnico } from "@/components/ui/combobox-campo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, mensagemErro, NOME_TIPO, TIPOS, type FrontMatter, type OpcoesNovo, type Tipo } from "@/lib/api";
+import { api, mensagemErro, NOME_TIPO, TIPOS, type Documento, type Registro, type FrontMatter, type OpcoesNovo, type Tipo } from "@/lib/api";
 
 /** Campo de relação obrigatório por tipo, preenchido no modo simples (US não exige nenhum). */
-const RELACAO: Partial<Record<Tipo, { campo: keyof OpcoesNovo; rotulo: string }>> = {
-  uc: { campo: "historias", rotulo: "Histórias (US-…)" },
-  req: { campo: "origem", rotulo: "Origem (US/UC-…)" },
-  ac: { campo: "verifica", rotulo: "Verifica (REQ-…)" },
+const RELACAO: Partial<Record<Tipo, { campo: keyof OpcoesNovo; rotulo: string; tipos: Tipo[] }>> = {
+  uc: { campo: "historias", rotulo: "Histórias (US-…)", tipos: ["us"] },
+  req: { campo: "origem", rotulo: "Origem (US/UC-…)", tipos: ["us", "uc"] },
+  ac: { campo: "verifica", rotulo: "Verifica (REQ-…)", tipos: ["req"] },
 };
 
-export function NovoDialog({ aberto, onClose, onCriar, onCriarAvancado }: {
+const opcoesRef = (docs: Documento[], tipos: Tipo[]) =>
+  docs.filter((d) => tipos.includes(d.front_matter.artefato))
+    .map((d) => ({ value: d.front_matter.id, label: `${d.front_matter.id} — ${d.front_matter.titulo}` }));
+
+export function NovoDialog({ aberto, documentos, registro, onClose, onCriar, onCriarAvancado }: {
   aberto: boolean;
+  documentos: Documento[];
+  registro: Registro;
   onClose: () => void;
   onCriar: (a: { tipo: Tipo; titulo: string; responsavel: string; opcoes: OpcoesNovo }) => Promise<void>;
   onCriarAvancado: (tipo: Tipo, campos: unknown) => Promise<void>;
@@ -22,7 +29,7 @@ export function NovoDialog({ aberto, onClose, onCriar, onCriarAvancado }: {
   const [tipo, setTipo] = useState<Tipo>("us");
   const [titulo, setTitulo] = useState("");
   const [responsavel, setResponsavel] = useState("");
-  const [rel, setRel] = useState("");
+  const [rel, setRel] = useState<string[]>([]);
   const [avancado, setAvancado] = useState(false);
   const [campos, setCampos] = useState<FrontMatter | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -47,10 +54,10 @@ export function NovoDialog({ aberto, onClose, onCriar, onCriarAvancado }: {
       else {
         await onCriar({
           tipo, titulo, responsavel: responsavel || "PREENCHER",
-          opcoes: r ? { [r.campo]: rel.split(",").map((s) => s.trim()).filter(Boolean) } : {},
+          opcoes: r ? { [r.campo]: rel } : {},
         });
       }
-      setTitulo(""); setRel(""); setAvancado(false); setCampos(null);
+      setTitulo(""); setRel([]); setAvancado(false); setCampos(null);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -73,12 +80,13 @@ export function NovoDialog({ aberto, onClose, onCriar, onCriarAvancado }: {
           </div>
 
           {avancado ? (
-            campos && <FrontMatterForm valor={campos} onChange={setCampos} />
+            campos && <FrontMatterForm valor={campos} documentos={documentos} registro={registro} onChange={setCampos} />
           ) : (
             <>
               <div><Label className="mb-1">Título</Label><Input value={titulo} onChange={(e) => setTitulo(e.target.value)} /></div>
-              <div><Label className="mb-1">Responsável</Label><Input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} /></div>
-              {r && <div><Label className="mb-1">{r.rotulo}</Label><Input value={rel} placeholder="separados por vírgula" onChange={(e) => setRel(e.target.value)} /></div>}
+              <div><Label className="mb-1">Responsável</Label><ComboboxUnico criavel valor={responsavel || undefined} onChange={(v) => setResponsavel(v ?? "")} placeholder="Buscar ou criar…"
+                opcoes={[...new Set([...registro.pessoas, ...documentos.map((d) => String(d.front_matter.responsavel ?? ""))].filter(Boolean))].sort().map((v) => ({ value: v, label: v }))} /></div>
+              {r && <div><Label className="mb-1">{r.rotulo}</Label><ComboboxMultiplo valor={rel} onChange={setRel} placeholder="Buscar documento…" opcoes={opcoesRef(documentos, r.tipos)} /></div>}
             </>
           )}
 

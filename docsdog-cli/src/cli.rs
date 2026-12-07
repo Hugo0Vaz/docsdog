@@ -405,6 +405,12 @@ fn cmd_new(
         eprintln!("erro: nao foi possivel gravar {}: {e}", destino.display());
         return 3;
     }
+    if let Err(e) = docsdog_core::config::Config::registrar(
+        raiz_docs,
+        &serde_json::json!({ "responsavel": responsavel }),
+    ) {
+        eprintln!("aviso: nao foi possivel atualizar .spec.yaml: {e}");
+    }
 
     println!("{}", docsdog_core::modelo::caminho_exibivel(&destino));
     0

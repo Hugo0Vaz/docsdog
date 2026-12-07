@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use docsdog_core::carregar::{carregar_diretorio, diagnostico_de_erro};
-use docsdog_core::config::Config;
+use docsdog_core::config::{Config, Registro};
 use docsdog_core::criar::{self, OpcoesNovo};
 use docsdog_core::editar;
 use docsdog_core::escanear::{self, VinculoCodigo};
@@ -56,6 +56,8 @@ pub struct Projeto {
 pub struct Snapshot {
     pub raiz_docs: PathBuf,
     pub idioma: &'static str,
+    /// Pessoas, epicos e tags registrados em `.spec.yaml`.
+    pub registro: Registro,
     pub documentos: Vec<Documento>,
     pub diagnosticos: Vec<Diagnostico>,
     pub lint: Vec<Diagnostico>,
@@ -144,6 +146,7 @@ pub fn carregar(p: &Projeto) -> Snapshot {
     Snapshot {
         raiz_docs: p.raiz_docs.clone(),
         idioma: config.idioma().token(),
+        registro: config.registro.clone(),
         documentos,
         diagnosticos,
         lint: lints,
@@ -184,9 +187,41 @@ pub fn salvar(
             return Err(ErroApp::Conflito);
         }
     }
+    let campos_json = front_matter.clone();
     let fm = editar::front_matter_de_json(doc.tipo(), front_matter)?;
     let novo = editar::aplicar_edicao(doc, fm, corpo, incrementar_versao)?;
     gravar_atomico(&doc.caminho, &novo)?;
+    registrar_no_config(p, &campos_json);
+    Ok(carregar(p))
+}
+
+/// Mantem `.spec.yaml` em dia com o que os documentos usam. Falha nao derruba a
+/// gravacao do artefato (que ja ocorreu); o valor entra na proxima gravacao.
+fn registrar_no_config(p: &Projeto, front_matter: &serde_json::Value) {
+    if let Err(e) = Config::registrar(&p.raiz_docs, front_matter) {
+        eprintln!("aviso: nao foi possivel atualizar .spec.yaml: {e}");
+    }
+}
+
+/// Configuracao do projeto (`docs/.spec.yaml`) para o formulario de configuracao.
+pub fn config_obter(p: &Projeto) -> Config {
+    Config::carregar(&p.raiz_docs)
+}
+
+/// Grava a configuracao editada no formulario e devolve o snapshot revalidado
+/// (categorias extras e regras ignoradas mudam os diagnosticos).
+pub fn config_salvar(p: &Projeto, mut config: Config) -> Resultado<Snapshot> {
+    if Idioma::de_token(&config.idioma).is_none() {
+        return Err(ErroApp::Referencias(vec![format!(
+            "idioma invalido: {}",
+            config.idioma
+        )]));
+    }
+    config.idioma = config.idioma().token().to_string();
+    let caminho = p.raiz_docs.join(".spec.yaml");
+    config
+        .salvar(&p.raiz_docs)
+        .map_err(|e| ErroApp::Io(caminho, e))?;
     Ok(carregar(p))
 }
 
@@ -225,6 +260,7 @@ pub fn criar(
         fs::create_dir_all(pai).map_err(|e| ErroApp::Io(pai.to_path_buf(), e))?;
     }
     gravar_atomico(&destino, &novo.conteudo)?;
+    registrar_no_config(p, &serde_json::json!({ "responsavel": responsavel }));
     let id = id_do_arquivo(&destino);
     Ok(NovoCriado {
         id,
@@ -286,6 +322,7 @@ pub fn criar_avancado(
     let tipo = TipoArtefato::de_token_cli(tipo_token)
         .ok_or_else(|| ErroApp::TipoInvalido(tipo_token.to_string()))?;
     let campos = sem_vazios(campos);
+    let para_registro = campos.clone();
     if campos
         .get("titulo")
         .and_then(|t| t.as_str())
@@ -306,6 +343,7 @@ pub fn criar_avancado(
         fs::create_dir_all(pai).map_err(|e| ErroApp::Io(pai.to_path_buf(), e))?;
     }
     gravar_atomico(&destino, &novo.conteudo)?;
+    registrar_no_config(p, &para_registro);
     Ok(NovoCriado {
         id: id_do_arquivo(&destino),
         caminho: destino,

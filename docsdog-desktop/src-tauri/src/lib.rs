@@ -8,6 +8,7 @@ use docsdog_app::{
     self as app, ErroApp, Grafo, Inspecao, NovoCriado, Projeto, ResultadoInit, ResultadoScan,
     Snapshot,
 };
+use docsdog_core::config::Config;
 use docsdog_core::criar::OpcoesNovo;
 use tauri::State;
 
@@ -131,6 +132,16 @@ fn escanear(arquivos: Vec<PathBuf>, e: State<Estado>) -> Result<ResultadoScan, E
 }
 
 #[tauri::command]
+fn config_obter(e: State<Estado>) -> Result<Config, ErroApp> {
+    Ok(app::config_obter(&projeto(&e)?))
+}
+
+#[tauri::command]
+fn config_salvar(config: Config, e: State<Estado>) -> Result<Snapshot, ErroApp> {
+    app::config_salvar(&projeto(&e)?, config)
+}
+
+#[tauri::command]
 fn schema(tipo: String) -> Result<serde_json::Value, ErroApp> {
     app::schema(&tipo)
 }
@@ -153,7 +164,9 @@ pub fn run() {
             grafo,
             impacto,
             escanear,
-            schema
+            schema,
+            config_obter,
+            config_salvar
         ])
         .run(tauri::generate_context!())
         .expect("erro ao executar o DocsDog");

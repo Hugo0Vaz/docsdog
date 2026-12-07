@@ -23,9 +23,20 @@ export type Diagnostico = {
   dica: string | null;
 };
 
+/** Pessoas, épicos e tags do projeto, registrados em docs/.spec.yaml. */
+export type Registro = { pessoas: string[]; epicos: string[]; tags: string[] };
+
+export type Config = {
+  idioma: string;
+  categorias_extras: string[];
+  termos_vagos_extras: string[];
+  ignorar: { id: string; regra: string }[];
+} & Registro;
+
 export type Snapshot = {
   raiz_docs: string;
   idioma: string;
+  registro: Registro;
   documentos: Documento[];
   diagnosticos: Diagnostico[];
   lint: Diagnostico[];
@@ -55,6 +66,8 @@ export const api = {
   salvar: (a: { id: string; frontMatter: unknown; corpo: string; incrementarVersao: boolean; conteudoOriginal: string | null }) =>
     invoke<Snapshot>("salvar", a),
   obsoletar: (id: string) => invoke<Snapshot>("obsoletar", { id }),
+  configObter: () => invoke<Config>("config_obter"),
+  configSalvar: (config: Config) => invoke<Snapshot>("config_salvar", { config }),
   grafo: (foco: string | null = null) => invoke<Grafo>("grafo", { foco }),
   impacto: (id: string, montante: boolean) => invoke<string[]>("impacto", { id, montante }),
   escanear: (arquivos: string[]) => invoke<ResultadoScan>("escanear", { arquivos }),

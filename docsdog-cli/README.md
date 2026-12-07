@@ -229,7 +229,15 @@ idioma: pt-br   # ou en-us — padrao de `init`/`new` quando --lang nao e passad
 ignorar:
   - id: REQ-0099
     regra: R5
+# Registro project-wide, mantido pelo docsdog: ao salvar/criar um artefato com
+# um valor novo, ele é incluído aqui (e vira opção nos formulários).
+pessoas: ["Ana"]   # responsavel, stakeholders, decisores, consultados, informados, atores
+epicos: ["Login"]  # epico
+tags: ["auth"]     # tags
 ```
+
+Ao incluir valores, o docsdog reescreve `pessoas`/`epicos`/`tags` em estilo de bloco; os comentários
+dentro dessas listas não são preservados (o resto do arquivo permanece como está).
 
 ## Integração contínua
 
